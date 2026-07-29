@@ -1,0 +1,28 @@
+{
+  "suite_id": "groundedvn-bilingual-v1-pilot",
+  "version": "0.1.0-pilot",
+  "license": "CC-BY-4.0",
+  "source_revision": "stage-0-human-reviewed",
+  "files": [
+    {
+      "path": "documents.jsonl",
+      "sha256": "5d98b06c6a4083a86a8ff46ab34567b6257e3f418ea587909c370dd728047e87",
+      "rows": 12
+    },
+    {
+      "path": "cases.dev.jsonl",
+      "sha256": "2a7f3bfed184e93deac1beecf8254d2880bc411591973b1158a260bf71fa1eae",
+      "rows": 36
+    }
+  ],
+  "created_by": [
+    "Phạm Hoàng Hải"
+  ],
+  "review_protocol": "human-bilingual-v1",
+  "review_independence": "single_author",
+  "created_at": "2026-07-29T03:56:47Z",
+  "evaluation_design": "non_blind_single_author_procedural_holdout",
+  "approved_dev_cases": 36,
+  "pending_dev_cases": 0,
+  "document_count": 12
+}

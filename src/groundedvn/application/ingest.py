@@ -1,0 +1,240 @@
+"""Ingestion application service."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from groundedvn.adapters.local_files import LocalFileSourceStore
+from groundedvn.adapters.sqlite import SqliteStore
+from groundedvn.domain.errors import TombstoneError, ValidationError
+from groundedvn.domain.models import (
+    IndexManifest,
+    LocalIngestionRecord,
+    SourceRevision,
+    chunker_config_sha256,
+    new_ulid,
+    sha256_hex,
+    source_manifest_sha256,
+    utcnow,
+)
+from groundedvn.ingestion.chunk import chunk_document
+from groundedvn.ingestion.parsers import markdown as markdown_parser
+from groundedvn.ingestion.parsers import text as text_parser
+from groundedvn.ingestion.validation import (
+    detect_media_type,
+    validate_content_bytes,
+    validate_filename,
+)
+from groundedvn.settings import BaselineConfig
+
+
+class IngestService:
+    def __init__(
+        self,
+        *,
+        metadata: SqliteStore,
+        sources: LocalFileSourceStore,
+        config: BaselineConfig,
+        created_by: str = "local-operator",
+    ) -> None:
+        self.metadata = metadata
+        self.sources = sources
+        self.config = config
+        self.created_by = created_by
+
+    async def ingest_file(
+        self,
+        path: Path,
+        *,
+        workspace_id: str | None = None,
+        document_id: str | None = None,
+        language: str = "unknown",
+        title: str | None = None,
+    ) -> IndexManifest:
+        workspace_id = workspace_id or self.config.workspace.workspace_id
+        filename = validate_filename(path.name)
+        content = path.read_bytes()
+        media_type = detect_media_type(filename)
+        validate_content_bytes(content, media_type=media_type)
+        content_hash = sha256_hex(content)
+        idempotency_key = f"{workspace_id}:{content_hash}:{filename}"
+        existing = await self.metadata.find_local_ingestion_by_idempotency_key(idempotency_key)
+        if existing is not None and existing.status == "published" and existing.index_version:
+            return await self.metadata.get_manifest(existing.index_version)
+
+        document_id = document_id or new_ulid("doc")
+        revision_id = new_ulid("rev")
+        if await self.metadata.is_tombstoned(workspace_id, revision_id):
+            raise TombstoneError("revision is tombstoned")
+
+        if media_type == "text/markdown":
+            canonical = markdown_parser.parse_markdown(content)
+            parser_name = markdown_parser.PARSER_NAME
+            parser_version = markdown_parser.PARSER_VERSION
+        else:
+            canonical = text_parser.parse_text(content)
+            parser_name = text_parser.PARSER_NAME
+            parser_version = text_parser.PARSER_VERSION
+
+        revision = SourceRevision(
+            workspace_id=workspace_id,
+            document_id=document_id,
+            revision_id=revision_id,
+            source_id=f"src_{content_hash[:24]}",
+            filename=filename,
+            media_type=media_type,
+            content_sha256=content_hash,
+            byte_size=len(content),
+            parser_name=parser_name,
+            parser_version=parser_version,
+            created_at=utcnow(),
+            created_by=self.created_by,
+            status="quarantined",
+        )
+        record = LocalIngestionRecord(
+            record_id=new_ulid("job"),
+            idempotency_key=idempotency_key,
+            workspace_id=workspace_id,
+            revision_id=revision_id,
+            index_version=None,
+            status="processing",
+            started_at=utcnow(),
+            finished_at=None,
+            error_code=None,
+        )
+        await self.metadata.save_local_ingestion(record)
+        await self.sources.put_quarantined(revision, content)
+        await self.metadata.save_revision(revision)
+
+        chunks = chunk_document(
+            canonical_text=canonical,
+            workspace_id=workspace_id,
+            document_id=document_id,
+            revision_id=revision_id,
+            source_ref=revision.source_id,
+            title=title or filename,
+            language=language,
+            words=self.config.chunker.words,
+            overlap_words=self.config.chunker.overlap_words,
+            chunker_version=self.config.chunker.version,
+        )
+        if not chunks:
+            raise ValidationError("no chunks produced")
+
+        active = await self.metadata.get_active_revision_ids(workspace_id)
+        kept: list[str] = []
+        superseded: list[str] = []
+        for rid in active:
+            if await self.metadata.is_tombstoned(workspace_id, rid):
+                continue
+            prev = await self.metadata.get_revision(rid)
+            if prev is None or prev.status == "deleted":
+                continue
+            if prev.document_id == document_id:
+                superseded.append(rid)
+                continue
+            kept.append(rid)
+        new_revision_ids = sorted({*kept, revision_id})
+
+        # Rebuild full snapshot from all active+new revisions' sources
+        all_chunks = []
+        document_ids: set[str] = set()
+        for rid in new_revision_ids:
+            if rid == revision_id:
+                all_chunks.extend(chunks)
+                document_ids.add(document_id)
+                continue
+            prev = await self.metadata.get_revision(rid)
+            if prev is None or prev.status == "deleted":
+                continue
+            raw = await self.sources.read(rid)
+            if prev.media_type == "text/markdown":
+                text = markdown_parser.parse_markdown(raw)
+            else:
+                text = text_parser.parse_text(raw)
+            rebuilt = chunk_document(
+                canonical_text=text,
+                workspace_id=workspace_id,
+                document_id=prev.document_id,
+                revision_id=prev.revision_id,
+                source_ref=prev.source_id,
+                title=prev.filename,
+                language=language,
+                words=self.config.chunker.words,
+                overlap_words=self.config.chunker.overlap_words,
+                chunker_version=self.config.chunker.version,
+            )
+            all_chunks.extend(rebuilt)
+            document_ids.add(prev.document_id)
+
+        index_version = new_ulid("idx")
+        report = {
+            "chunk_count": len(all_chunks),
+            "document_count": len(document_ids),
+            "revision_ids": new_revision_ids,
+        }
+        report_bytes = repr(sorted(report.items())).encode()
+        report_sha = sha256_hex(report_bytes)
+        manifest = IndexManifest(
+            index_version=index_version,
+            physical_collection=None,
+            workspace_id=workspace_id,
+            pipeline_version=self.config.pipeline_version,
+            created_at=utcnow(),
+            source_revision_ids=new_revision_ids,
+            source_manifest_sha256=source_manifest_sha256(new_revision_ids),
+            document_count=len(document_ids),
+            chunk_count=len(all_chunks),
+            dense_model_id=None,
+            dense_model_revision=None,
+            dense_dimension=None,
+            sparse_model_id=self.config.lexical.analyzer_id,
+            sparse_model_revision="1.0.0",
+            chunker_config_sha256=chunker_config_sha256(
+                words=self.config.chunker.words,
+                overlap_words=self.config.chunker.overlap_words,
+                version=self.config.chunker.version,
+            ),
+            payload_schema_version="1",
+            verification_report_ref=f"vrf_{report_sha[:24]}",
+            verification_report_sha256=report_sha,
+        )
+        await self.metadata.write_complete_staging_snapshot(manifest, all_chunks)
+        verification = await self.metadata.verify(index_version)
+        if not verification.passed:
+            record.status = "failed"
+            record.error_code = "verification_failed"
+            record.finished_at = utcnow()
+            await self.metadata.save_local_ingestion(record)
+            raise ValidationError(f"index verification failed: {verification.failures}")
+
+        revision.status = "verified"
+        await self.metadata.save_revision(revision)
+        await self.metadata.publish_verified_snapshot(
+            workspace_id,
+            index_version,
+            new_active_revision_ids=new_revision_ids,
+            superseded_revision_ids=sorted(set(superseded)),
+        )
+        revision.status = "active"
+        await self.metadata.save_revision(revision)
+        record.status = "published"
+        record.index_version = index_version
+        record.finished_at = utcnow()
+        await self.metadata.save_local_ingestion(record)
+        return manifest
+
+    async def ingest_directory(self, directory: Path, **kwargs: object) -> list[IndexManifest]:
+        manifests: list[IndexManifest] = []
+        for path in sorted(directory.rglob("*")):
+            if not path.is_file():
+                continue
+            if path.suffix.lower() not in {".txt", ".text", ".md", ".markdown"}:
+                continue
+            manifests.append(await self.ingest_file(path, **kwargs))  # type: ignore[arg-type]
+        return manifests
+
+
+def content_fingerprint(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()

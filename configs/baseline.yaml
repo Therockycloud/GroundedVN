@@ -1,0 +1,31 @@
+pipeline_id: R0
+pipeline_version: groundedvn-lexical-r0-v1
+description: Stage 0 BM25 lexical baseline
+
+chunker:
+  version: groundedvn-chunker-v1
+  words: 500
+  overlap_words: 75
+
+lexical:
+  analyzer_id: groundedvn-bm25-v1
+  k1: 1.2
+  b: 0.75
+  stopwords: []
+  tokenizer: unicode_word_lower
+
+evaluation:
+  suite_id: groundedvn-bilingual-v1-pilot
+  split: dev
+  top_k: 10
+  deny_test_split: true
+  score_only_approved: true
+
+workspace:
+  workspace_id: wsp_01JGVN0BASE000000000000001
+
+paths:
+  data_dir: data/local
+  sqlite_path: data/local/metadata.sqlite3
+  source_root: data/local/sources
+  index_root: data/local/indexes
