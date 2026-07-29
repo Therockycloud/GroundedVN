@@ -40,3 +40,5 @@ artifacts/private/**
 
 # Evidence candidates stay private; only reviewed packets under evidence/ are committed
 artifacts/candidate/
+secrets/
+.env.production-local
