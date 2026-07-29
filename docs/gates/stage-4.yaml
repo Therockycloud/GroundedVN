@@ -1,0 +1,48 @@
+schemaVersion: 1
+receiptId: groundedvn-stage-4
+sequence: 5
+project: groundedvn
+stage: '4'
+status: approved
+previousReceipt:
+  path: docs/gates/stage-3.yaml
+  sha256: 0bfecc41380d6bb79168970983e174275334c6db5993f82f91338a5b56ab7b24
+blueprint:
+  path: docs/blueprints/groundedvn-blueprint.md
+  sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
+projectState:
+  path: PROJECT_STATE.md
+  sha256: 30976f5d36707d92b4a8c8620dea0d8b9deddad6163d538dff0911802c5205ea
+source:
+  commit: 487bf7babb555b32f26740a49cd752f120b28d19
+  cleanWorktreeVerified: false
+  allowedPostSourcePaths:
+  - artifacts/private/evidence/stage-4/**
+  - evidence/groundedvn-stage-4/**
+  - PROJECT_STATE.md
+  - docs/gates/**
+evidence:
+  packetPath: evidence/groundedvn-stage-4/packet.yaml
+  packetSha256: 043f15e242f95c7161dec4d20dcbf2515585edd20eaacce532eddd5ef55e1857
+  privateEvidencePath: artifacts/private/evidence/stage-4/
+accepted:
+  kind: service
+  configPath: configs/production-local.yaml
+  configSha256: 68ac715814ed26c5b2b71d97781cc5c35ac5501641d083a8ef5ec6577271a2b7
+  artifactOrPublisherPath: evidence/groundedvn-stage-4/accepted-subject.yaml
+  artifactOrPublisherSha256: 253cff96988f54dd6176c78c49afd92961a44c935840fb19e1e8b20b6ab9f92c
+extensions:
+- S4-JOBS
+approval:
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T12:24:00Z'
+  phrase: GROUNDEDVN STAGE 4 S4-JOBS APPROVED.
+nextAllowedStage: null
+notes: >-
+  Stage 4 S4-JOBS only approved. Durable jobs with leases/retry/DLQ, API
+  POST/GET async-ingestions (202 enqueue), real IngestService worker via
+  scripts/job_worker.py, sync documents path preserved. Stop-gates passed:
+  concurrent idempotency, crash reclaim (1 activation), DLQ, API roundtrip.
+  Full suite 112 passed. Local reference only — no cloud or production
+  availability claim. Other S4-* extensions remain not triggered and require
+  a new accepted ADR.
