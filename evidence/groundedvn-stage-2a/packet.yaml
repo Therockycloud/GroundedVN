@@ -2,7 +2,7 @@ schemaVersion: 1
 id: groundedvn-stage-2a
 title: GroundedVN Stage 2A test seal
 project: local/GroundedVN
-ref: be1b3932cc1a41b81a822ecde80c72f96119e9f4
+ref: 0981058f2b33623e6db22326ed1714d2c5cdcea7
 capturedAt: '2026-07-29'
 capturedBy: pham-hoang-hai
 artifacts:

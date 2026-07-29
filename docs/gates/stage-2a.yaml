@@ -14,7 +14,7 @@ projectState:
   path: PROJECT_STATE.md
   sha256: 29e44d8d464d59cddd0f6687f9d3ba7606879ba6b54fad493d200222613d5ebc
 source:
-  commit: be1b3932cc1a41b81a822ecde80c72f96119e9f4
+  commit: 0981058f2b33623e6db22326ed1714d2c5cdcea7
   cleanWorktreeVerified: true
   dependencyLockSha256: c044a42beaf8e127523ad575e386e430939a083ba434a8d1916a2d735d7f3016
   allowedPostSourcePaths:
@@ -23,7 +23,7 @@ source:
   - PROJECT_STATE.md
 evidence:
   packetPath: evidence/groundedvn-stage-2a/packet.yaml
-  packetSha256: 5486dea84e313076889df5c045277bbe43321b855998352a6b31ad134f85625b
+  packetSha256: 75ef4bd5767764fc58a4e11879c2427e1ad01e0d84798d2bc1bfebaf113106b1
   rawRunManifestPath: evidence/groundedvn-stage-2a/metrics/test-manifest-verification.json
   rawRunManifestSha256: e3bdd8ef7d8b8ba6ab8558f3a3d67dc313307c692c40addcd429c5dddc1bbba4
 accepted:
