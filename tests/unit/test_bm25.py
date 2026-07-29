@@ -45,7 +45,11 @@ def test_bm25_ranks_matching_document_first() -> None:
     )
     index = BM25Index(index_version="idx_test")
     index.build(docs)
-    hits = index.search("nebula arm yellow key", limit=3)
+    hits = index.search(
+        "nebula arm yellow key",
+        limit=3,
+        workspace_id="wsp_01JGVN0BASE000000000000001",
+    )
     assert hits
     assert hits[0].document_id in {
         "doc_01JGVN0AAA0000000000000001",
@@ -58,6 +62,7 @@ def test_bm25_ranks_matching_document_first() -> None:
 def test_bm25_empty_query_or_corpus() -> None:
     index = BM25Index(index_version="idx_empty")
     index.build([])
-    assert index.search("anything", limit=5) == []
+    ws = "wsp_01JGVN0BASE000000000000001"
+    assert index.search("anything", limit=5, workspace_id=ws) == []
     index.build([_chunk("alpha beta")])
-    assert index.search("", limit=5) == []
+    assert index.search("", limit=5, workspace_id=ws) == []

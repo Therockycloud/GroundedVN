@@ -93,12 +93,16 @@ class BM25Index:
         query: str,
         *,
         limit: int,
+        workspace_id: str,
         filters: SearchFilters | None = None,
     ) -> list[SearchHit]:
         filters = filters or SearchFilters()
         scored: list[tuple[float, IndexedChunk]] = []
         for doc in self._docs:
             chunk = doc.chunk
+            # Workspace filtering is mandatory before return on every lexical search.
+            if chunk.workspace_id != workspace_id:
+                continue
             if filters.document_ids and chunk.document_id not in filters.document_ids:
                 continue
             if filters.revision_ids and chunk.revision_id not in filters.revision_ids:

@@ -426,7 +426,12 @@ class SqliteStore:
             # no-op path; tombstones are revision scoped
             pass
         index = self._get_bm25(request.index_version)
-        return index.search(request.query_text, limit=request.limit, filters=request.filters)
+        return index.search(
+            request.query_text,
+            limit=request.limit,
+            workspace_id=request.workspace_id,
+            filters=request.filters,
+        )
 
     async def search_dense(self, request: DenseSearchRequest) -> list[SearchHit]:
         raise ValidationError("dense search is out of scope for Stage 0")

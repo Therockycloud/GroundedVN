@@ -1,7 +1,7 @@
 [project]
 name = "groundedvn"
 version = "0.1.0"
-description = "GroundedVN Stage 0 lexical retrieval baseline"
+description = "GroundedVN Stage 1 dense/hybrid retrieval and evidence API"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
@@ -13,6 +13,13 @@ dependencies = [
   "typer>=0.15",
   "pyyaml>=6.0",
   "rank-bm25>=0.2.2",
+  "fastapi>=0.140.13",
+  "uvicorn[standard]>=0.51.0",
+  "qdrant-client>=1.18.0",
+  "httpx>=0.28.1",
+  "numpy>=2.5.1",
+  "sentence-transformers>=5.6.1",
+  "python-multipart>=0.0.32",
 ]
 
 [project.scripts]
@@ -66,6 +73,7 @@ known-first-party = ["groundedvn", "evaluation"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/groundedvn/cli.py" = ["B008"]
+"src/groundedvn/api/app.py" = ["B008"]
 "scripts/*.py" = ["E402"]
 
 [tool.mypy]
@@ -78,5 +86,5 @@ packages = ["groundedvn"]
 files = ["src", "evaluation"]
 
 [[tool.mypy.overrides]]
-module = ["rank_bm25.*"]
+module = ["rank_bm25.*", "qdrant_client.*", "sentence_transformers.*", "numpy.*"]
 ignore_missing_imports = true

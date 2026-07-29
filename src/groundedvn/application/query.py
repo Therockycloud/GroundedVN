@@ -1,46 +1,42 @@
-"""Query / search application service."""
+"""Query / search application service (Stage 1 hybrid-capable)."""
 
 from __future__ import annotations
 
-import time
-
+from groundedvn.adapters.qdrant import QdrantIndexStore
 from groundedvn.adapters.sqlite import SqliteStore
-from groundedvn.domain.errors import NotFoundError
-from groundedvn.domain.models import SearchRequest, SearchResponse, new_ulid
-from groundedvn.ports.retrieval import SparseSearchRequest
+from groundedvn.domain.models import SearchRequest, SearchResponse
+from groundedvn.retrieval.dense import EmbeddingEncoder
+from groundedvn.retrieval.hybrid import HybridQueryService, InMemoryDenseIndex, RetrievalMode
 from groundedvn.settings import BaselineConfig
 
 
 class QueryService:
-    def __init__(self, *, metadata: SqliteStore, config: BaselineConfig) -> None:
-        self.metadata = metadata
-        self.config = config
+    """Thin wrapper preserving Stage 0 call sites while supporting R0/R1/R2."""
+
+    def __init__(
+        self,
+        *,
+        metadata: SqliteStore,
+        config: BaselineConfig,
+        encoder: EmbeddingEncoder | None = None,
+        qdrant: QdrantIndexStore | None = None,
+        memory_dense: InMemoryDenseIndex | None = None,
+        mode: RetrievalMode | None = None,
+    ) -> None:
+        self._hybrid = HybridQueryService(
+            metadata=metadata,
+            config=config,
+            encoder=encoder,
+            qdrant=qdrant,
+            memory_dense=memory_dense,
+            mode=mode,
+        )
 
     async def search(
         self,
         request: SearchRequest,
         *,
         workspace_id: str | None = None,
+        mode: RetrievalMode | None = None,
     ) -> SearchResponse:
-        workspace_id = workspace_id or self.config.workspace.workspace_id
-        index_version = await self.metadata.get_active_index_version(workspace_id)
-        if index_version is None:
-            raise NotFoundError("no active index for workspace")
-        started = time.perf_counter()
-        hits = await self.metadata.search_sparse(
-            SparseSearchRequest(
-                workspace_id=workspace_id,
-                index_version=index_version,
-                query_text=request.query,
-                filters=request.filters,
-                limit=request.limit,
-            )
-        )
-        elapsed = (time.perf_counter() - started) * 1000.0
-        return SearchResponse(
-            request_id=new_ulid("req"),
-            hits=hits,
-            index_version=index_version,
-            pipeline_version=self.config.pipeline_version,
-            timings_ms={"lexical_ms": elapsed},
-        )
+        return await self._hybrid.search(request, workspace_id=workspace_id, mode=mode)

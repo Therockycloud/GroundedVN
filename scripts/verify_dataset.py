@@ -16,11 +16,14 @@ from evaluation.datasets.groundedvn_bilingual import verify_pack  # noqa: E402
 
 
 def verify_suite(suite: str) -> dict[str, object]:
-    if suite != "groundedvn-bilingual-v1-pilot":
+    if suite not in {
+        "groundedvn-bilingual-v1-pilot",
+        "groundedvn-bilingual-v1-dev",
+    }:
         return {
             "suite_id": suite,
             "passed": False,
-            "failures": [f"unsupported suite for Stage 0 verify: {suite}"],
+            "failures": [f"unsupported suite: {suite}"],
         }
     return verify_pack(suite_id=suite)
 

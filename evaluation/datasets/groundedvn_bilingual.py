@@ -26,7 +26,14 @@ def repo_root() -> Path:
 
 ROOT = repo_root()
 DEFAULT_PACK = ROOT / "data" / "groundedvn_bilingual_v1"
-DEFAULT_MANIFEST = ROOT / "data" / "manifests" / "groundedvn-bilingual-v1-pilot.json"
+PILOT_PACK = ROOT / "data" / "groundedvn_bilingual_v1_pilot"
+DEFAULT_MANIFEST = ROOT / "data" / "manifests" / "groundedvn-bilingual-v1-dev.json"
+PILOT_MANIFEST = ROOT / "data" / "manifests" / "groundedvn-bilingual-v1-pilot.json"
+
+SUITE_PACKS = {
+    "groundedvn-bilingual-v1-dev": (DEFAULT_PACK, DEFAULT_MANIFEST),
+    "groundedvn-bilingual-v1-pilot": (PILOT_PACK, PILOT_MANIFEST),
+}
 
 
 def sha256_file(path: Path) -> str:
@@ -40,6 +47,12 @@ def load_jsonl[T](path: Path, model: type[T]) -> list[T]:
             continue
         rows.append(model.model_validate_json(line))  # type: ignore[attr-defined]
     return rows
+
+
+def resolve_suite(suite_id: str) -> tuple[Path, Path]:
+    if suite_id not in SUITE_PACKS:
+        raise DatasetError(f"unknown suite: {suite_id}")
+    return SUITE_PACKS[suite_id]
 
 
 def load_manifest(path: Path | None = None) -> SuiteManifest:
@@ -131,12 +144,16 @@ def derive_relevant_chunk_ids(
 
 def verify_pack(
     *,
-    suite_id: str = "groundedvn-bilingual-v1-pilot",
+    suite_id: str = "groundedvn-bilingual-v1-dev",
     pack_dir: Path | None = None,
     manifest_path: Path | None = None,
 ) -> dict[str, object]:
-    pack = pack_dir or DEFAULT_PACK
-    manifest_path = manifest_path or DEFAULT_MANIFEST
+    if pack_dir is None or manifest_path is None:
+        default_pack, default_manifest = resolve_suite(suite_id)
+        pack = pack_dir or default_pack
+        manifest_path = manifest_path or default_manifest
+    else:
+        pack = pack_dir
     manifest = load_manifest(manifest_path)
     documents = load_documents(pack)
     all_cases = load_cases(pack_dir=pack, split="dev", approved_only=False)
@@ -147,10 +164,16 @@ def verify_pack(
     failures: list[str] = []
     if suite_id != manifest.suite_id:
         failures.append("suite_id mismatch")
-    if len(documents) != 12:
-        failures.append(f"expected 12 documents, found {len(documents)}")
-    if len(all_cases) != 36:
-        failures.append(f"expected 36 cases, found {len(all_cases)}")
+
+    if suite_id.endswith("-pilot"):
+        expected_docs, expected_cases, per_type = 12, 36, 6
+    else:
+        expected_docs, expected_cases, per_type = 24, 72, 12
+
+    if len(documents) != expected_docs:
+        failures.append(f"expected {expected_docs} documents, found {len(documents)}")
+    if len(all_cases) != expected_cases:
+        failures.append(f"expected {expected_cases} cases, found {len(all_cases)}")
 
     type_counts: dict[str, int] = {}
     for case in all_cases:
@@ -163,13 +186,15 @@ def verify_pack(
         "unanswerable",
         "adversarial",
     ):
-        if type_counts.get(case_type, 0) != 6:
-            failures.append(f"{case_type} expected 6 cases")
+        if type_counts.get(case_type, 0) != per_type:
+            failures.append(f"{case_type} expected {per_type} cases")
 
-    # Pending must never be treated as approved by AI tooling.
     for case in approved:
         if not case.reviewer_id or not case.reviewed_at:
             failures.append(f"approved case missing reviewer metadata: {case.case_id}")
+    for case in pending:
+        if case.reviewer_id is not None or case.reviewed_at is not None:
+            failures.append(f"pending case must have null reviewer fields: {case.case_id}")
 
     file_checks = []
     for entry in manifest.files:
@@ -209,4 +234,5 @@ def verify_pack(
         "file_checks": file_checks,
         "scored_case_count": len(approved),
         "pending_excluded_from_scoring": True,
+        "stage1_72_approved_gate": len(approved) >= 72,
     }

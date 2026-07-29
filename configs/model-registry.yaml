@@ -1,0 +1,20 @@
+# Immutable Stage 1 embedding registry. Mutable tags are invalid.
+models:
+  - id: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    revision: "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+    artifactSha256: provider-revision-pinned-not-local-blob
+    parameterClass: embedding
+    downloadBytes: 471859200
+    license: Apache-2.0
+    commercialUseNotes: Apache-2.0 via Hugging Face sentence-transformers
+    adapter: sentence-transformers
+    queryFormat: "{query}"
+    documentFormat: "{document}"
+    chatTemplate: null
+    quantization: null
+    trainingOverlapCaveats: >
+      Multilingual MiniLM; Harbor Robotics evaluation pack is wholly project-authored
+      and was not used in model training.
+    remoteCodeRequired: false
+    stage1Default: true
+    notes: Small multilingual first candidate for Stage 1 dense/hybrid experiments.

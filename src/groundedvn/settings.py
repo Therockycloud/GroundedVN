@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +22,51 @@ class LexicalSettings(BaseModel):
     b: float = 0.75
     stopwords: list[str] = Field(default_factory=list)
     tokenizer: str = "unicode_word_lower"
+
+
+class DenseSettings(BaseModel):
+    enabled: bool = False
+    model_id: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    model_revision: str = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+    dimension: int = 384
+    query_format: str = "{query}"
+    document_format: str = "{document}"
+
+
+class FusionSettings(BaseModel):
+    method: Literal["rrf"] = "rrf"
+    k: int = 60
+    channel_limit: int = 50
+    fused_limit: int = 30
+
+
+class QdrantSettings(BaseModel):
+    url: str = "http://127.0.0.1:6333"
+    collection_prefix: str = "groundedvn"
+    prefer_grpc: bool = False
+    timeout_seconds: float = 30.0
+
+    @field_validator("url")
+    @classmethod
+    def _loopback_url(cls, value: str) -> str:
+        lowered = value.lower()
+        if "127.0.0.1" not in lowered and "localhost" not in lowered:
+            raise ValueError("Qdrant URL must bind/target loopback (127.0.0.1 or localhost)")
+        return value
+
+
+class ApiSettings(BaseModel):
+    host: str = "127.0.0.1"
+    port: int = 8000
+    cors_origins: list[str] = Field(default_factory=list)
+    fail_on_non_loopback: bool = True
+
+    @field_validator("host")
+    @classmethod
+    def _loopback_host(cls, value: str) -> str:
+        if value not in {"127.0.0.1", "localhost", "::1"}:
+            raise ValueError("API host must be loopback")
+        return value
 
 
 class EvaluationSettings(BaseModel):
@@ -49,6 +94,11 @@ class BaselineConfig(BaseModel):
     description: str = ""
     chunker: ChunkerSettings = Field(default_factory=ChunkerSettings)
     lexical: LexicalSettings = Field(default_factory=LexicalSettings)
+    dense: DenseSettings = Field(default_factory=DenseSettings)
+    fusion: FusionSettings = Field(default_factory=FusionSettings)
+    qdrant: QdrantSettings = Field(default_factory=QdrantSettings)
+    api: ApiSettings = Field(default_factory=ApiSettings)
+    retrieval_mode: Literal["lexical", "dense", "hybrid"] = "lexical"
     evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
     workspace: WorkspaceSettings = Field(default_factory=WorkspaceSettings)
     paths: PathSettings = Field(default_factory=PathSettings)
@@ -59,12 +109,30 @@ class Settings(BaseSettings):
 
     config_path: Path = Path("configs/baseline.yaml")
     created_by: str = "local-operator"
+    api_host: str | None = None
+    api_port: int | None = None
+    qdrant_url: str | None = None
+    cors_origins: str | None = None
+    workspace_id: str | None = None
 
     def load_baseline(self) -> BaselineConfig:
         if self.config_path.exists():
             raw: dict[str, Any] = yaml.safe_load(self.config_path.read_text(encoding="utf-8")) or {}
-            return BaselineConfig.model_validate(raw)
-        return BaselineConfig()
+            config = BaselineConfig.model_validate(raw)
+        else:
+            config = BaselineConfig()
+        if self.api_host is not None:
+            config.api.host = self.api_host
+        if self.api_port is not None:
+            config.api.port = self.api_port
+        if self.qdrant_url is not None:
+            config.qdrant.url = self.qdrant_url
+        if self.cors_origins is not None:
+            origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+            config.api.cors_origins = origins
+        if self.workspace_id is not None:
+            config.workspace.workspace_id = self.workspace_id
+        return config
 
 
 def load_config(path: Path | str) -> BaselineConfig:

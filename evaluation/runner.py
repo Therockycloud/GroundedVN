@@ -1,25 +1,28 @@
-"""Evaluation runner for Stage 0 lexical baseline."""
+"""Evaluation runner for Stage 0/1 retrieval baselines."""
 
 from __future__ import annotations
 
 import asyncio
 import platform
+import resource
 import subprocess
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, Literal
 
+import yaml
+
 from evaluation.datasets.groundedvn_bilingual import (
-    DEFAULT_MANIFEST,
-    DEFAULT_PACK,
     derive_relevant_chunk_ids,
     load_cases,
     load_documents,
     load_manifest,
+    resolve_suite,
     sha256_file,
 )
-from evaluation.metrics.retrieval import aggregate_by_case_type
+from evaluation.metrics.bootstrap import paired_delta_bootstrap, passes_stage1_gate
+from evaluation.metrics.retrieval import aggregate_by_case_type, ndcg_at_k, recall_at_k
 from evaluation.reports import write_json, write_jsonl
 from evaluation.schemas import EvaluationRunSummary, RetrievalPredictionRow
 from groundedvn.adapters.local_files import LocalFileSourceStore
@@ -28,6 +31,8 @@ from groundedvn.application.ingest import IngestService
 from groundedvn.application.query import QueryService
 from groundedvn.domain.errors import SplitDeniedError
 from groundedvn.domain.models import SearchRequest, new_ulid, sha256_hex, utcnow
+from groundedvn.retrieval.dense import SentenceTransformerEmbedder
+from groundedvn.retrieval.hybrid import HybridIndexFacade, InMemoryDenseIndex, RetrievalMode
 from groundedvn.settings import load_config
 
 DIRECTIONAL = {"vi_to_vi", "en_to_en", "vi_to_en", "en_to_vi"}
@@ -60,24 +65,59 @@ def _dirty_patch_sha256() -> str | None:
         return "unavailable"
 
 
-def run_evaluation(
+def _rss_gib() -> float:
+    usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # macOS reports bytes; Linux reports KiB
+    if platform.system() == "Darwin":
+        return usage / (1024**3)
+    return usage / (1024**2) / 1024
+
+
+def _percentile(values: list[float], p: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = int(round((p / 100.0) * (len(ordered) - 1)))
+    return ordered[idx]
+
+
+def _build_encoder(
+    config_path: Path, mode: RetrievalMode
+) -> tuple[SentenceTransformerEmbedder | None, Any]:
+    config = load_config(config_path)
+    if mode == "lexical":
+        return None, config
+    encoder = SentenceTransformerEmbedder(
+        model_id=config.dense.model_id,
+        model_revision=config.dense.model_revision,
+        dimension=config.dense.dimension,
+        query_format=config.dense.query_format,
+        document_format=config.dense.document_format,
+    )
+    return encoder, config
+
+
+def run_single_pipeline(
     *,
     config_path: Path,
     suite_id: str,
     split: str,
     output_dir: Path,
+    mode: RetrievalMode,
+    pipeline_label: str,
 ) -> dict[str, Any]:
     if split == "test":
-        raise SplitDeniedError("test split access is denied for default Stage 0 evaluation")
+        raise SplitDeniedError("test split access is denied for default evaluation")
 
+    pack_dir, manifest_path = resolve_suite(suite_id)
     config = load_config(config_path)
-    manifest = load_manifest(DEFAULT_MANIFEST)
+    manifest = load_manifest(manifest_path)
     if suite_id != manifest.suite_id:
         raise ValueError(f"suite mismatch: {suite_id} != {manifest.suite_id}")
 
-    documents = {d.document_id: d for d in load_documents(DEFAULT_PACK)}
-    approved_cases = load_cases(pack_dir=DEFAULT_PACK, split=split, approved_only=True)
-    all_dev = load_cases(pack_dir=DEFAULT_PACK, split=split, approved_only=False)
+    documents = {d.document_id: d for d in load_documents(pack_dir)}
+    approved_cases = load_cases(pack_dir=pack_dir, split=split, approved_only=True)
+    all_dev = load_cases(pack_dir=pack_dir, split=split, approved_only=False)
     pending_cases = [c for c in all_dev if c.review_status == "pending"]
     rejected_cases = [c for c in all_dev if c.review_status == "rejected"]
     pending_count = len(pending_cases) + len(rejected_cases)
@@ -85,8 +125,10 @@ def run_evaluation(
     run_id = new_ulid("evr")
     output_dir.mkdir(parents=True, exist_ok=True)
     started = utcnow()
+    encoder, config = _build_encoder(config_path, mode)
+    encoder_note = None if encoder is None else encoder.model_id
+    used_hashing = False
 
-    # Build an ephemeral index from pack documents for reproducibility.
     with tempfile.TemporaryDirectory(prefix="groundedvn-eval-") as tmp:
         tmp_path = Path(tmp)
         sqlite_path = tmp_path / "metadata.sqlite3"
@@ -94,13 +136,33 @@ def run_evaluation(
         index_root = tmp_path / "indexes"
         metadata = SqliteStore(sqlite_path, index_root=index_root)
         sources = LocalFileSourceStore(source_root)
-        # Point config paths at temp dirs without mutating shared defaults deeply
         config.paths.sqlite_path = sqlite_path
         config.paths.source_root = source_root
         config.paths.index_root = index_root
-        ingest = IngestService(metadata=metadata, sources=sources, config=config)
-        query = QueryService(metadata=metadata, config=config)
+        memory_dense = InMemoryDenseIndex()
+        facade = HybridIndexFacade(
+            metadata=metadata,
+            encoder=encoder,
+            qdrant=None,
+            memory_dense=memory_dense,
+            config=config,
+        )
+        ingest = IngestService(
+            metadata=metadata,
+            sources=sources,
+            config=config,
+            index_facade=facade if encoder is not None else None,
+        )
+        query = QueryService(
+            metadata=metadata,
+            config=config,
+            encoder=encoder,
+            qdrant=None,
+            memory_dense=memory_dense,
+            mode=mode,
+        )
 
+        build_t0 = time.perf_counter()
         doc_dir = tmp_path / "docs"
         doc_dir.mkdir()
         for doc in documents.values():
@@ -111,10 +173,13 @@ def run_evaluation(
                     path,
                     workspace_id=config.workspace.workspace_id,
                     document_id=doc.document_id,
+                    revision_id=doc.revision_id,
                     language=doc.language,
                     title=doc.title,
                 )
             )
+        build_ms = (time.perf_counter() - build_t0) * 1000.0
+        peak_rss = _rss_gib()
 
         index_version = (
             asyncio.run(metadata.get_active_index_version(config.workspace.workspace_id)) or "none"
@@ -122,14 +187,16 @@ def run_evaluation(
 
         predictions: list[dict[str, Any]] = []
         metric_rows: list[dict[str, object]] = []
+        span_rows: list[dict[str, object]] = []
         failures: list[dict[str, Any]] = []
+        latencies: list[float] = []
+        case_scores: list[dict[str, Any]] = []
 
-        # Record pending/rejected as skipped — never scored.
         for case in [*pending_cases, *rejected_cases]:
             pred = RetrievalPredictionRow(
                 evaluation_run_id=run_id,
                 case_id=case.case_id,
-                opaque_pipeline_label="R0",
+                opaque_pipeline_label=pipeline_label,
                 ranked_chunk_ids=[],
                 ranked_document_ids=[],
                 relevant_chunk_ids=[],
@@ -155,13 +222,14 @@ def run_evaluation(
                     query.search(
                         SearchRequest(query=case.query, limit=config.evaluation.top_k),
                         workspace_id=config.workspace.workspace_id,
+                        mode=mode,
                     )
                 )
                 latency = (time.perf_counter() - t0) * 1000.0
+                latencies.append(latency)
                 ranked_chunk_ids = [h.chunk_id for h in response.hits]
                 ranked_document_ids = [h.document_id for h in response.hits]
                 status: Literal["ok", "empty"] = "ok" if response.hits else "empty"
-                # Score by document IDs for Stage 0 until revision-aligned ingest is used.
                 relevant_docs = set(case.gold_document_ids)
                 if case.case_type in DIRECTIONAL and not case.should_abstain:
                     metric_rows.append(
@@ -171,10 +239,28 @@ def run_evaluation(
                             "relevant_ids": relevant_docs,
                         }
                     )
+                    span_rows.append(
+                        {
+                            "case_type": case.case_type,
+                            "ranked_ids": ranked_chunk_ids,
+                            "relevant_ids": set(relevant_chunks),
+                        }
+                    )
+                    ndcg = ndcg_at_k(ranked_document_ids, relevant_docs, k=config.evaluation.top_k)
+                    case_scores.append(
+                        {
+                            "case_id": case.case_id,
+                            "case_type": case.case_type,
+                            "ndcg@10": ndcg,
+                            "recall_span@10": recall_at_k(
+                                ranked_chunk_ids, set(relevant_chunks), k=10
+                            ),
+                        }
+                    )
                 pred = RetrievalPredictionRow(
                     evaluation_run_id=run_id,
                     case_id=case.case_id,
-                    opaque_pipeline_label="R0",
+                    opaque_pipeline_label=pipeline_label,
                     ranked_chunk_ids=ranked_chunk_ids,
                     ranked_document_ids=ranked_document_ids,
                     relevant_chunk_ids=relevant_chunks,
@@ -183,12 +269,13 @@ def run_evaluation(
                     status=status,
                     error_code=None,
                 )
-            except Exception as exc:  # noqa: BLE001 - capture per-case failure
+            except Exception as exc:  # noqa: BLE001
                 latency = (time.perf_counter() - t0) * 1000.0
+                latencies.append(latency)
                 pred = RetrievalPredictionRow(
                     evaluation_run_id=run_id,
                     case_id=case.case_id,
-                    opaque_pipeline_label="R0",
+                    opaque_pipeline_label=pipeline_label,
                     ranked_chunk_ids=[],
                     ranked_document_ids=[],
                     relevant_chunk_ids=relevant_chunks,
@@ -206,18 +293,50 @@ def run_evaluation(
                             "relevant_ids": set(case.gold_document_ids),
                         }
                     )
+                    case_scores.append(
+                        {
+                            "case_id": case.case_id,
+                            "case_type": case.case_type,
+                            "ndcg@10": 0.0,
+                            "recall_span@10": 0.0,
+                        }
+                    )
             predictions.append(pred.model_dump(mode="json"))
 
         metrics = aggregate_by_case_type(metric_rows, k=config.evaluation.top_k)
+        span_metrics = aggregate_by_case_type(span_rows, k=config.evaluation.top_k)
+        metrics["evidence_span_recall@10"] = span_metrics.get("macro_ndcg@10")  # placeholder key
+        # Prefer true recall macro across directions from span_rows
+        if span_rows:
+            from evaluation.metrics.retrieval import macro_average
+
+            per = span_metrics.get("per_case_type", {})
+            recalls = [
+                float(per[t]["recall@10"])  # type: ignore[index]
+                for t in sorted(DIRECTIONAL)
+                if t in per  # type: ignore[operator]
+            ]
+            metrics["evidence_span_recall@10"] = macro_average(recalls)
         metrics["pending_excluded_count"] = pending_count
         metrics["approved_scored_count"] = len(approved_cases)
+        metrics["latency_ms"] = {
+            "p50": _percentile(latencies, 50),
+            "p95": _percentile(latencies, 95),
+            "p99": _percentile(latencies, 99),
+            "n": len(latencies),
+        }
+        metrics["build_time_ms"] = build_ms
+        metrics["peak_rss_gib"] = peak_rss
+        metrics["retrieval_mode"] = mode
+        metrics["encoder"] = encoder_note
+        metrics["used_hashing_embedder_fallback"] = used_hashing
         metrics["note"] = (
             "Pending/rejected rows are excluded from scoring. "
-            "Stage 0 AI drafts remain review_status=pending until human approval."
+            "Only review_status=approved rows are scored."
         )
 
         finished = utcnow()
-        suite_sha = sha256_file(DEFAULT_MANIFEST)
+        suite_sha = sha256_file(manifest_path)
         pipeline_sha = sha256_hex(config_path.read_bytes())
         pred_path = output_dir / "predictions.jsonl"
         metrics_path = output_dir / "metrics.json"
@@ -225,6 +344,7 @@ def run_evaluation(
         write_jsonl(pred_path, predictions)
         write_json(metrics_path, metrics)
         write_jsonl(failures_path, failures)
+        write_json(output_dir / "case_scores.json", case_scores)
 
         summary = EvaluationRunSummary(
             evaluation_run_id=run_id,
@@ -232,7 +352,10 @@ def run_evaluation(
             suite_sha256=suite_sha,
             split="dev",
             pipeline_config_sha256=pipeline_sha,
-            model_revisions={"sparse": config.lexical.analyzer_id},
+            model_revisions={
+                "sparse": config.lexical.analyzer_id,
+                **({"dense": encoder_note} if encoder_note else {}),
+            },
             index_version=index_version,
             hardware_profile={
                 "platform": platform.platform(),
@@ -255,8 +378,188 @@ def run_evaluation(
         (output_dir / "evaluation-run-id.txt").write_text(run_id + "\n", encoding="utf-8")
         return {
             "evaluation_run_id": run_id,
+            "pipeline_label": pipeline_label,
+            "mode": mode,
             "scored_case_count": len(approved_cases),
             "pending_excluded_count": pending_count,
             "metrics": metrics,
+            "case_scores": case_scores,
             "output_dir": str(output_dir),
+            "used_hashing_embedder_fallback": used_hashing,
         }
+
+
+def run_evaluation(
+    *,
+    config_path: Path,
+    suite_id: str,
+    split: str,
+    output_dir: Path,
+) -> dict[str, Any]:
+    """Backward-compatible Stage 0 entrypoint (lexical R0)."""
+    # Stage 0 pilot suite default when baseline config points at pilot
+    if suite_id == "groundedvn-bilingual-v1-pilot":
+        return run_single_pipeline(
+            config_path=config_path,
+            suite_id=suite_id,
+            split=split,
+            output_dir=output_dir,
+            mode="lexical",
+            pipeline_label="R0",
+        )
+    return run_single_pipeline(
+        config_path=config_path,
+        suite_id=suite_id,
+        split=split,
+        output_dir=output_dir,
+        mode="lexical",
+        pipeline_label="R0",
+    )
+
+
+def run_stage1_experiment(
+    *,
+    experiment_config: Path,
+    split: str,
+    output_dir: Path,
+) -> dict[str, Any]:
+    raw = yaml.safe_load(experiment_config.read_text(encoding="utf-8"))
+    suite_id = raw["suite_id"]
+    gate = raw["gate"]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    write_json(output_dir / "experiment-registration.json", raw)
+    (output_dir / "experiment-registration.yaml").write_text(
+        experiment_config.read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+    results: dict[str, Any] = {}
+    for cand in raw["candidates"]:
+        mode: RetrievalMode = cand["mode"]
+        label = cand["id"]
+        cfg = Path(cand["config"])
+        results[label] = run_single_pipeline(
+            config_path=cfg,
+            suite_id=suite_id,
+            split=split,
+            output_dir=output_dir / label,
+            mode=mode,
+            pipeline_label=label,
+        )
+
+    incumbent_id = raw["incumbent"]
+    incumbent = results[incumbent_id]
+    decisions: dict[str, Any] = {}
+    bootstrap_out: dict[str, Any] = {}
+
+    def paired_lists(label: str) -> tuple[list[tuple[str, float]], list[tuple[str, float]]]:
+        inc_map = {r["case_id"]: r for r in incumbent["case_scores"]}
+        cand_map = {r["case_id"]: r for r in results[label]["case_scores"]}
+        inc_list: list[tuple[str, float]] = []
+        cand_list: list[tuple[str, float]] = []
+        for case_id in sorted(inc_map):
+            if case_id not in cand_map:
+                continue
+            inc_list.append((inc_map[case_id]["case_type"], float(inc_map[case_id]["ndcg@10"])))
+            cand_list.append((cand_map[case_id]["case_type"], float(cand_map[case_id]["ndcg@10"])))
+        return inc_list, cand_list
+
+    selected = incumbent_id
+    for label in ["R1", "R2"]:
+        if label not in results:
+            continue
+        inc_list, cand_list = paired_lists(label)
+        boot = paired_delta_bootstrap(
+            incumbent_scores=inc_list,
+            candidate_scores=cand_list,
+            resamples=int(gate["bootstrap_resamples"]),
+            seed=int(gate["bootstrap_seed"]),
+        )
+        # per-direction deltas
+        from collections import defaultdict
+
+        by_dir_inc: dict[str, list[float]] = defaultdict(list)
+        by_dir_cand: dict[str, list[float]] = defaultdict(list)
+        for (d, s), (_, s2) in zip(inc_list, cand_list, strict=True):
+            by_dir_inc[d].append(s)
+            by_dir_cand[d].append(s2)
+        per_dir_delta = {
+            d: (sum(by_dir_cand[d]) / len(by_dir_cand[d]))
+            - (sum(by_dir_inc[d]) / len(by_dir_inc[d]))
+            for d in by_dir_inc
+        }
+        recall_inc = float(incumbent["metrics"].get("evidence_span_recall@10") or 0.0)
+        recall_cand = float(results[label]["metrics"].get("evidence_span_recall@10") or 0.0)
+        recall_reg = max(0.0, recall_inc - recall_cand)
+        decision = passes_stage1_gate(
+            bootstrap=boot,
+            per_direction_deltas=per_dir_delta,
+            recall_regression=recall_reg,
+            incumbent_p95_ms=float(incumbent["metrics"]["latency_ms"]["p95"]),
+            candidate_p95_ms=float(results[label]["metrics"]["latency_ms"]["p95"]),
+            candidate_peak_rss_gib=float(results[label]["metrics"]["peak_rss_gib"]),
+            incumbent_peak_rss_gib=float(incumbent["metrics"]["peak_rss_gib"]),
+            minimum_absolute_delta=float(gate["minimum_absolute_delta"]),
+            ci_lower_bound_gt=float(gate["ci_lower_bound_gt"]),
+            max_direction_ndcg_regression=float(gate["max_direction_ndcg_regression"]),
+            max_evidence_span_recall_at_10_regression=float(
+                gate["max_evidence_span_recall_at_10_regression"]
+            ),
+        )
+        bootstrap_out[label] = boot
+        decisions[label] = decision
+        if decision["passed"]:
+            selected = label
+            # Become new incumbent for subsequent comparisons
+            incumbent = results[label]
+            incumbent_id = label
+
+    candidate_results = {
+        label: {
+            "metrics": results[label]["metrics"],
+            "scored_case_count": results[label]["scored_case_count"],
+            "used_hashing_embedder_fallback": results[label]["used_hashing_embedder_fallback"],
+            "evaluation_run_id": results[label]["evaluation_run_id"],
+        }
+        for label in results
+    }
+    write_json(output_dir / "candidate-results.json", candidate_results)
+    write_json(
+        output_dir / "bootstrap.json", {"comparisons": bootstrap_out, "decisions": decisions}
+    )
+    latency_profile = {label: results[label]["metrics"]["latency_ms"] for label in results}
+    latency_profile["build_time_ms"] = {
+        label: results[label]["metrics"]["build_time_ms"] for label in results
+    }
+    latency_profile["peak_rss_gib"] = {
+        label: results[label]["metrics"]["peak_rss_gib"] for label in results
+    }
+    write_json(output_dir / "latency-profile.json", latency_profile)
+
+    selected_mode = next(c["mode"] for c in raw["candidates"] if c["id"] == selected)
+    selected_cfg = {
+        "selected": selected,
+        "mode": selected_mode,
+        "reason": decisions.get(selected, {"decision": "incumbent"}),
+        "rollback_to": "R0",
+        "approved_scored_count": results[selected]["scored_case_count"],
+        "pending_excluded_count": results[selected]["pending_excluded_count"],
+        "stage1_72_approved_gate": results[selected]["scored_case_count"] >= 72,
+    }
+    write_json(output_dir / "selected-config.json", selected_cfg)
+    selected_yaml = (
+        f"selected: {selected}\n"
+        f"mode: {selected_mode}\n"
+        f"rollback_to: R0\n"
+        f"approved_scored_count: {results[selected]['scored_case_count']}\n"
+        f"stage1_72_approved_gate: {results[selected]['scored_case_count'] >= 72}\n"
+    )
+    (output_dir / "selected-config.yaml").write_text(selected_yaml, encoding="utf-8")
+
+    return {
+        "selected": selected,
+        "results": candidate_results,
+        "decisions": decisions,
+        "bootstrap": bootstrap_out,
+        "output_dir": str(output_dir),
+    }
