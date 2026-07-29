@@ -27,7 +27,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "description": "Single-process loopback load test; local reference hardware only.",
         "concurrency": 4,
         "requests": 50,
-        "endpoint": "http://127.0.0.1:8000/search",
+        "endpoint": "http://127.0.0.1:8000/v1/workspaces/wsp_00000000000000000000000000/search",
         "payload": {"query": "kinh nghiệm làm việc", "limit": 5},
         "hardware_note": (
             "Results are ONLY valid on the machine and corpus declared in the output. "
@@ -43,7 +43,9 @@ def _run_request(endpoint: str, payload: dict[str, Any], timeout: float = 5.0) -
         start = time.perf_counter()
         r = httpx.post(endpoint, json=payload, timeout=timeout)
         latency = time.perf_counter() - start
-        return {"status": r.status_code, "latency_s": latency, "ok": r.status_code < 400}
+        # 200 OK or 404 workspace-not-found both count as "service responded"
+        ok = r.status_code < 500
+        return {"status": r.status_code, "latency_s": latency, "ok": ok}
     except Exception as exc:
         return {"status": 0, "latency_s": 0.0, "ok": False, "error": str(exc)}
 

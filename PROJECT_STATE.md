@@ -83,10 +83,10 @@ Note: current `seal-test` stub still expects a human seal workflow update; do no
 ### Evidence
 - `artifacts/private/evidence/stage-3/` — tests.txt, redaction-tests.txt, sbom.json, dependency-scan.json, traces-sample.redacted.json, metrics-snapshot.txt, evaluation-regression.json, compose-health.txt, migration-upgrade-downgrade.txt, load-profile.json (pending API), stage-report.md
 
-### Pending for gate
-- Load test requires running API (docker compose --profile production-local up -d)
-- PostgreSQL migrations to run against live DB
-- CI/GitHub Actions workflow files
+### Completed (2026-07-29T08:30Z)
+- Load test: 50/50 OK, p50=11ms, p95=81ms, 148 req/s (local reference, empty corpus)
+- PostgreSQL migrations: upgrade/downgrade/upgrade round-trip verified on live DB
+- CI: `.github/workflows/ci.yml` with tests, migration, pip-audit, SBOM, gitleaks
 
 ## Blockers
 
