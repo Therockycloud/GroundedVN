@@ -3,7 +3,7 @@ receiptId: groundedvn-stage-0
 sequence: 0
 project: groundedvn
 stage: '0'
-status: pending
+status: approved
 previousReceipt:
   path: null
   sha256: null
@@ -12,7 +12,7 @@ blueprint:
   sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
 projectState:
   path: PROJECT_STATE.md
-  sha256: b3767634dc64cfd6d8a20ef60a78e38b4d1ca554b91bec3ed5722cf820d1d725
+  sha256: 77274d9dcec3ff39081a447161b46c1df72a297e457002faab3172192777b822
 source:
   commit: d87821b1c8bd74f689cfe16c418ba1f527d02afa
   cleanWorktreeVerified: true
@@ -33,10 +33,10 @@ accepted:
   artifactOrPublisherPath: evidence/groundedvn-stage-0/accepted-subject.yaml
   artifactOrPublisherSha256: 8babca7e2da632ff6c4e06ec0745c0d1079d00cbe553a0ca2465ef54cd989c58
 approval:
-  actor: ''
-  approvedAt: null
-  phrase: ''
-nextAllowedStage: null
-notes: Pending human approval. Suite hashes pinned in accepted-subject.yaml. R0 macro
-  nDCG@10=0.7159093079233166 on 24 directional approved cases; MIRACL pooled-rerank
-  diagnostic_unavailable and non-blocking.
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T05:39:01Z'
+  phrase: GROUNDEDVN STAGE 0 APPROVED. Proceed to Stage 1.
+nextAllowedStage: '1'
+notes: Stage 0 approved. Suite hashes pinned in accepted-subject.yaml. R0 macro nDCG@10=0.7159093079233166
+  on 24 directional approved cases; MIRACL pooled-rerank diagnostic_unavailable and
+  non-blocking.
