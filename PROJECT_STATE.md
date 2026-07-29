@@ -13,8 +13,8 @@
 - Start date: 2026-07-29
 - Blueprint path: `docs/blueprints/groundedvn-blueprint.md`
 - Blueprint SHA-256: `8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54`
-- Source commit: pending first commit
-- Worktree clean: no (pre-commit)
+- Source commit: `51d61350fa3bff6e92cb84d1d6544a546fc1d56f`
+- Worktree clean: no (PROJECT_STATE source-commit stamp)
 
 ## Approved scope
 
