@@ -2,11 +2,11 @@
 
 ## Status
 
-Accepted for Stage 1 candidate evidence. **Selected configuration: `R0` (lexical BM25).**
+Accepted for Stage 1 clean evidence. **Selected configuration: `R0` (lexical BM25).**
 
 ## Context
 
-Stage 1 must compare dense (`R1`) and RRF hybrid (`R2`) against the Stage 0
+Stage 1 compares dense (`R1`) and RRF hybrid (`R2`) against the Stage 0
 lexical incumbent (`R0`) on identical approved directional development cases,
 using the exact section 4.2 / 13.1 gate registered before results were seen.
 
@@ -25,37 +25,34 @@ Dense candidate:
 
 ## Evidence
 
-Raw artifacts: `artifacts/private/evidence/stage-1/`.
+Clean-tree artifacts: `artifacts/private/evidence/stage-1-clean/` (private) and
+sanitized packet `evidence/groundedvn-stage-1/` after seal.
 
 | Pipeline | Macro nDCG@10 | Evidence-span Recall@10 | p95 latency (ms) | Peak RSS (GiB) |
 |---|---:|---:|---:|---:|
-| R0 BM25 | 0.7118 | 0.875 | ~1.1 | ~0.11 |
-| R1 dense | 0.9484 | 1.000 | ~24.9 | ~1.2 |
-| R2 RRF | 0.8304 | 1.000 | ~16.9 | ~1.6 |
+| R0 BM25 | 0.7397 | 0.875 | ~0.96 | ~0.11 |
+| R1 dense | 0.9261 | 1.000 | ~24.8 | ~1.17 |
+| R2 RRF | 0.8552 | 1.000 | ~16.8 | ~1.64 |
 
-Bootstrap vs R0: R1 Δ≈+0.237 (CI lower > 0); R2 Δ≈+0.119 (CI lower > 0).
-Quality and recall gates pass for both candidates. **Latency gate fails** for
-both because `1.5 × R0_p95` is ≈1.65 ms on this machine, and dense/hybrid p95
-exceeds that bound while remaining well under the absolute 2.0 s cap.
+Bootstrap vs R0 (72 approved / 48 ranking rows): R1 Δ≈+0.186 (CI lower > 0);
+R2 Δ≈+0.115 (CI lower > 0). Quality deltas pass. **R1** fails the per-direction
+nDCG regression limit (and the relative latency gate). **R2** passes direction
+and recall guards but fails the relative latency gate because
+`1.5 × R0_p95` ≈ 1.44 ms on this machine.
 
-Scored approved cases: **36** (not 72). Pending drafts: 36 (never scored).
+Scored approved cases: **72**. Pending drafts: **0**.
 
 ## Decision
 
 Keep **`R0`** as the Stage 1 selected retriever under the pre-registered rule.
-Dense and hybrid are negative results for promotion despite large nDCG gains,
-because the registered latency relative rule is not satisfied.
+Dense and hybrid remain negative promotion results despite large nDCG gains.
 
 Rollback option: remain on `configs/baseline.yaml` / BM25 analyzer
-`groundedvn-bm25-v1`. Hybrid settings remain available in `configs/hybrid.yaml`
-for future re-registration with an explicit latency floor declared **before**
-seeing results.
+`groundedvn-bm25-v1`. Hybrid settings remain in `configs/hybrid.yaml` for a
+future experiment that registers an explicit latency floor **before** results.
 
 ## Consequences
 
-- Stage 1 API and Qdrant adapter ship, but the accepted scored configuration is
-  lexical until a future registered experiment passes the full gate.
-- Human review must approve 36 pending cases before the 72-approved stop-gate
-  item can pass.
-- Docker Compose Qdrant was unavailable during this run; integration tests
-  skipped cleanly. In-memory dense index covered evaluation.
+- Stage 1 API and Qdrant adapter ship; accepted scored configuration stays lexical.
+- Qdrant Compose health verified on loopback during the clean seal run.
+- A future latency-floor re-registration is required before dense/hybrid can win.
