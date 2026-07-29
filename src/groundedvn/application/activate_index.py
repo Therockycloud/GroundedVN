@@ -61,6 +61,14 @@ class ActivateIndexService:
         active = await self.metadata.get_active_index_version(workspace_id)
         if active == index_version:
             raise ConflictError("index already active")
+
+        verification = await self.metadata.verify(index_version)
+        refuse_bad_candidate(
+            verification_passed=verification.passed,
+            failures=verification.failures,
+        )
+        if verification.expected_source_manifest_sha256 != manifest.source_manifest_sha256:
+            raise ValidationError("manifest hash mismatch vs verification report")
         return manifest
 
     async def activate(

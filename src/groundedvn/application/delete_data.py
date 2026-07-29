@@ -15,9 +15,13 @@ class DeleteService:
         *,
         metadata: Any,
         sources: LocalFileSourceStore,
+        qdrant: Any | None = None,
+        memory_dense: Any | None = None,
     ) -> None:
         self.metadata = metadata
         self.sources = sources
+        self.qdrant = qdrant
+        self.memory_dense = memory_dense
 
     async def delete_revision(
         self,
@@ -38,6 +42,19 @@ class DeleteService:
             workspace_id,
             revision_id,
         )
+        if self.qdrant is not None:
+            qv = await self.qdrant.purge_revision_from_all_snapshots(
+                workspace_id,
+                revision_id,
+            )
+            verification.vector_residue_count = qv.vector_residue_count
+            verification.revoked_rollback_manifest_ids = sorted(
+                set(verification.revoked_rollback_manifest_ids)
+                | set(qv.revoked_rollback_manifest_ids)
+            )
+        if self.memory_dense is not None:
+            self.memory_dense.purge(workspace_id, revision_id)
+
         verification.document_id = revision.document_id
         verification.source_sha256 = revision.content_sha256
         verification.source_absent = not await self.sources.exists(revision_id)
@@ -46,6 +63,7 @@ class DeleteService:
             verification.source_absent
             and verification.metadata_tombstoned
             and verification.snapshot_residue_count == 0
+            and verification.vector_residue_count == 0
             and not verification.failures
         )
         await self.metadata.mark_deletion_verified(workspace_id, revision_id, verification)

@@ -93,6 +93,29 @@ class WorkspaceRegistry:
         return sorted({m.workspace_id for m in self.members.values() if m.principal_id == principal_id})
 
 
+def route_action(path: str, method: str) -> str:
+    """Map HTTP route to blueprint §14.5 RBAC action."""
+    if method == "DELETE":
+        return "delete"
+    if method == "POST":
+        if "/async-deletions" in path:
+            return "delete"
+        if "/async-ingestions" in path or (
+            "/documents" in path and "/async" not in path
+        ):
+            return "upload"
+        if "/indexes/" in path and path.rstrip("/").endswith("/activate"):
+            return "activate_index"
+        if path.rstrip("/").endswith("/rollback"):
+            return "activate_index"
+        if "/search" in path or "/answer" in path or "/query" in path:
+            return "query"
+    if method == "GET":
+        if "/async-ingestions" in path or "/async-deletions" in path:
+            return "view_docs"
+    return "query" if method in {"GET", "POST"} else "view_docs"
+
+
 def assert_workspace_filter(payload_workspace_id: str, request_workspace_id: str) -> None:
     """Mandatory isolation check for retrieval payloads."""
     if payload_workspace_id != request_workspace_id:

@@ -90,6 +90,23 @@ async def test_missing_candidate_activation_fails(alias_stack) -> None:
 
 
 @pytest.mark.asyncio
+async def test_unverified_candidate_blocked(alias_stack) -> None:
+    _cfg, store, ingest, activate, _book = alias_stack
+    manifest = await ingest.ingest_bytes(
+        filename="bad.md",
+        content=b"# Bad\n\nCorrupt candidate test.\n",
+        workspace_id=WS,
+        language="en",
+        idempotency_key="alias-bad",
+    )
+    corrupt = await store.get_manifest(manifest.index_version)
+    corrupt.chunk_count = 999_999
+    await store.save_manifest(corrupt)
+    with pytest.raises(ValidationError, match="bad candidate"):
+        await activate.activate(workspace_id=WS, index_version=manifest.index_version)
+
+
+@pytest.mark.asyncio
 async def test_aliases_disabled_rejects_activate(tmp_path: Path) -> None:
     cfg = BaselineConfig(
         paths=PathSettings(

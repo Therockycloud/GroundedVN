@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from groundedvn.adapters.auth import LocalTokenStore, TokenScope, build_cors_allow_list
 from groundedvn.adapters.local_files import LocalFileSourceStore
 from groundedvn.adapters.qdrant import QdrantIndexStore
-from groundedvn.adapters.rbac import WorkspaceRegistry
+from groundedvn.adapters.rbac import WorkspaceRegistry, route_action
 from groundedvn.adapters.sqlite import SqliteStore
 from groundedvn.application.activate_index import ActivateIndexService, AliasBook
 from groundedvn.application.delete_data import DeleteService
@@ -83,6 +83,7 @@ class AppState:
     activate: ActivateIndexService | None = None
     alias_book: AliasBook = field(default_factory=AliasBook)
     workspace_registry: WorkspaceRegistry = field(default_factory=WorkspaceRegistry)
+    audit: RedactedAuditLog | None = None
 
 
 def _is_loopback(host: str) -> bool:
@@ -197,7 +198,12 @@ def build_state(
         qdrant=qdrant_client,
         memory_dense=memory_dense,
     )
-    delete = DeleteService(metadata=metadata, sources=sources)
+    delete = DeleteService(
+        metadata=metadata,
+        sources=sources,
+        qdrant=qdrant_client,
+        memory_dense=memory_dense,
+    )
     job_store = _build_job_store(cfg)
     alias_book = AliasBook()
     activate = ActivateIndexService(
@@ -213,8 +219,9 @@ def build_state(
         principal_id="local-owner",
         role="owner",
     )
-    if cfg.operations.enabled:
-        RedactedAuditLog(cfg.operations.audit_log_path).write(
+    audit = RedactedAuditLog(cfg.operations.audit_log_path) if cfg.operations.enabled else None
+    if audit is not None:
+        audit.write(
             "service_start",
             workspace_id=cfg.workspace.workspace_id,
             aliases=cfg.aliases.enabled,
@@ -235,6 +242,7 @@ def build_state(
         activate=activate,
         alias_book=alias_book,
         workspace_registry=registry,
+        audit=audit,
     )
 
 
@@ -347,6 +355,20 @@ def create_app(
                     }
                 },
             )
+        if st.config.rbac.enabled:
+            action = route_action(path, request.method)
+            principal = record.principal_id or record.label or "token-holder"
+            if not st.workspace_registry.has_action(workspace_id, principal, action):
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "error": {
+                            "code": "FORBIDDEN",
+                            "message": f"role lacks permission for {action}",
+                        }
+                    },
+                )
+            request.state.principal_id = principal
         request.state.token_workspace = record.workspace_id
         return await call_next(request)
 
@@ -490,6 +512,13 @@ def create_app(
             raise HTTPException(status_code=409, detail=exc.message) from exc
         except NotFoundError as exc:
             raise HTTPException(status_code=404, detail=exc.message) from exc
+        if st.audit is not None:
+            st.audit.write(
+                "activate_index",
+                workspace_id=workspace_id,
+                index_version=index_version,
+                prior=result.prior_index_version,
+            )
         return {
             "workspace_id": result.workspace_id,
             "index_version": result.index_version,
@@ -510,6 +539,12 @@ def create_app(
             result = await st.activate.rollback(workspace_id=workspace_id)
         except ConflictError as exc:
             raise HTTPException(status_code=409, detail=exc.message) from exc
+        if st.audit is not None:
+            st.audit.write(
+                "rollback_index",
+                workspace_id=workspace_id,
+                index_version=result.index_version,
+            )
         return {
             "workspace_id": result.workspace_id,
             "index_version": result.index_version,
@@ -638,16 +673,13 @@ def create_app(
                 workspace_id=workspace_id,
                 revision_id=rev.revision_id,
             )
-            if st.qdrant is not None:
-                qv = await st.qdrant.purge_revision_from_all_snapshots(
-                    workspace_id, rev.revision_id
+            if st.audit is not None:
+                st.audit.write(
+                    "delete_document",
+                    workspace_id=workspace_id,
+                    revision_id=rev.revision_id,
+                    passed=verification.passed,
                 )
-                verification.vector_residue_count = qv.vector_residue_count
-                verification.revoked_rollback_manifest_ids = sorted(
-                    set(verification.revoked_rollback_manifest_ids)
-                    | set(qv.revoked_rollback_manifest_ids)
-                )
-            st.memory_dense.purge(workspace_id, rev.revision_id)
             verifications.append(verification.model_dump(mode="json"))
         return {"document_id": document_id, "verifications": verifications}
 

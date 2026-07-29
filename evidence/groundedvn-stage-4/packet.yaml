@@ -1,14 +1,14 @@
 schemaVersion: 1
 id: groundedvn-stage-4
-title: GroundedVN Stage 4 — all S4 extensions
+title: GroundedVN Stage 4 — all S4 extensions (reviewed)
 project: local/GroundedVN
-ref: 649144ba68b51f7d1866b802e31ee8b5bc40a626
+ref: pending-commit
 capturedAt: '2026-07-29'
 capturedBy: pham-hoang-hai
 licenseNotes: Code Apache-2.0; evaluation data CC BY 4.0.
 status: approved
 disclaimer: Local reference implementation only. No production availability claim.
-approvalPhrase: GROUNDEDVN STAGE 4 REMAINING APPROVED. Implement: S4-ALIASES, S4-RBAC, S4-DELETION, S4-RECOVERY, S4-OPERATIONS.
+approvalPhrase: GROUNDEDVN STAGE 4 REVIEWED APPROVED. Re-gate after partial hardening.
 extensions:
   - S4-JOBS
   - S4-ALIASES
@@ -24,11 +24,11 @@ artifacts:
   sha256: 3179436fbf63a7765f7a1857daff9acf448a199f8e5b1e8fe92800bb3a3ae0f1
   purpose: claims
 - path: jobs-results.json
-  sha256: 457ac9f7780b58cbb73d010cc883e54d1abfe2afd127a940eeebc96222dd04a5
+  sha256: 03a9ad9d051365f4c111043dbe17711481b4a340cb6569c310f2cbf272269be1
   purpose: jobs-results
 - path: notes/limitations.md
-  sha256: efa6431195dea09156aae2e18f3078a5d24594473157288d19e8d1e4e224a5f4
+  sha256: 3ed8e5badd041db62f6399f767f234bc08c2ff1e0a6e3e567637d3e63f8037f5
   purpose: limitations
 - path: stage-report.md
-  sha256: 50a2995ddabaf84b0aaebf45a88d971f9778fde3ab2faf52e962b62b39a75cab
+  sha256: fff9b90c8c983a95b76ad593b4277a37d0a0f729000cd7502b7d50c81da10be1
   purpose: stage-report

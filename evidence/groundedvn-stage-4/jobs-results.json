@@ -10,11 +10,17 @@
   "results": {
     "jobs": "pass",
     "aliases": "pass",
+    "aliases_unverified_blocked": "pass",
+    "aliases_qdrant_mock_drill": "pass",
     "rbac_isolation_failures": 0,
+    "rbac_editor_delete_blocked": "pass",
     "deletion_residue": 0,
     "recovery_tombstone_block": "pass",
-    "operations_audit_redaction": "pass"
+    "recovery_canary_verify": "pass",
+    "operations_audit_redaction": "pass",
+    "operations_slo_report": "pass"
   },
-  "full_suite_passed": 125,
+  "full_suite_passed": 128,
+  "review_pass": "2026-07-29 partial hardening before re-gate",
   "disclaimer": "Local reference implementation only."
 }

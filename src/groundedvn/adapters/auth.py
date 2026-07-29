@@ -50,6 +50,7 @@ class TokenRecord:
     expires_at: datetime | None = None  # None = no expiry (service tokens only)
     revoked: bool = False
     label: str = ""
+    principal_id: str = ""  # S4-RBAC: maps to workspace_members
 
 
 class LocalTokenStore:
@@ -69,6 +70,7 @@ class LocalTokenStore:
         scopes: list[TokenScope],
         ttl_seconds: int | None = 3600,
         label: str = "",
+        principal_id: str = "",
     ) -> str:
         """Generate a token, store its hash, and return the plaintext."""
         token = generate_token()
@@ -82,6 +84,7 @@ class LocalTokenStore:
             created_at=now,
             expires_at=expires_at,
             label=label,
+            principal_id=principal_id or label or "token-holder",
         )
         return token
 

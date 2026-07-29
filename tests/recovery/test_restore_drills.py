@@ -10,7 +10,7 @@ from groundedvn.adapters.local_files import LocalFileSourceStore
 from groundedvn.adapters.sqlite import SqliteStore
 from groundedvn.application.ingest import IngestService
 from groundedvn.domain.errors import ConflictError
-from groundedvn.recovery.backup import create_backup, restore_active_index
+from groundedvn.recovery.backup import canary_verify_restored_index, create_backup, restore_active_index
 from groundedvn.settings import BaselineConfig, PathSettings, RecoverySettings
 
 WS = "wsp_01JGVN0BASE000000000000001"
@@ -44,6 +44,7 @@ async def test_restore_active_index_and_tombstone_block(tmp_path: Path) -> None:
         workspace_id=WS,
         sqlite_path=cfg.paths.sqlite_path,
         source_root=cfg.paths.source_root,
+        index_root=cfg.paths.index_root,
         active_index_version=active,
         source_revision_ids=revs,
         rto_minutes=cfg.recovery.rto_minutes,
@@ -60,10 +61,19 @@ async def test_restore_active_index_and_tombstone_block(tmp_path: Path) -> None:
         tombstoned_revision_ids=set(),
         target_sqlite=target_sqlite,
         target_sources=target_sources,
+        target_indexes=tmp_path / "restored" / "indexes",
     )
     assert result["status"] == "restored"
     assert result["restored_index_version"] == active
     assert target_sqlite.exists()
+
+    restored_store = SqliteStore(target_sqlite, index_root=tmp_path / "restored" / "indexes")
+    canary = canary_verify_restored_index(
+        get_active_index_version=restored_store.get_active_index_version,
+        workspace_id=WS,
+        expected_index_version=active,
+    )
+    assert canary["canary_passed"] is True
 
     # Delete-then-restore must fail closed once revision is tombstoned.
     await store.write_deletion_tombstone(WS, revs[0])

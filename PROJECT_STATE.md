@@ -6,30 +6,30 @@
 
 ## Current milestone
 
-- ID: groundedvn-stage-4-complete
-- Objective: All Stage 4 extensions (JOBS + ALIASES + RBAC + DELETION + RECOVERY + OPERATIONS)
+- ID: groundedvn-stage-4-reviewed
+- Objective: All Stage 4 extensions (JOBS + ALIASES + RBAC + DELETION + RECOVERY + OPERATIONS), re-gated after review hardening
 - Owner: Phạm Hoàng Hải
 - Branch: main
 - Blueprint SHA-256: `8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54`
 - Trigger ADR: `docs/adr/0006-stage4-remaining-extensions.md`
-- Prior JOBS gate: `docs/gates/stage-4.yaml`
-- Gate: `docs/gates/stage-4-complete.yaml`
-- Approval phrase: `GROUNDEDVN STAGE 4 REMAINING APPROVED. Implement: S4-ALIASES, S4-RBAC, S4-DELETION, S4-RECOVERY, S4-OPERATIONS.`
+- Prior gates: `docs/gates/stage-4.yaml` (JOBS), `docs/gates/stage-4-complete.yaml` (initial remaining)
+- Gate: `docs/gates/stage-4-reviewed.yaml`
+- Approval phrase: `GROUNDEDVN STAGE 4 REVIEWED APPROVED. Re-gate after partial hardening.`
 
 ## Approved Stage 4 extensions
 
 - `S4-JOBS` — complete
-- `S4-ALIASES` — complete
-- `S4-RBAC` — complete
-- `S4-DELETION` — complete
-- `S4-RECOVERY` — complete
-- `S4-OPERATIONS` — complete
+- `S4-ALIASES` — complete (verify precheck + alias drill)
+- `S4-RBAC` — complete (route_action enforcement)
+- `S4-DELETION` — complete (Qdrant purge + zero residue)
+- `S4-RECOVERY` — complete (index_root backup + canary)
+- `S4-OPERATIONS` — complete (audit + SLO report)
 
 ## Evidence
 
 - `artifacts/private/evidence/stage-4/` — private drills + ops artifacts
 - `evidence/groundedvn-stage-4/` — public packet
-- Full suite: **125 passed**
+- Full suite: **128 passed**
 
 ## Blockers
 
@@ -37,4 +37,4 @@
 
 ## Handoff
 
-Stage 4 fully sealed for all named extension IDs. Local reference only.
+Stage 4 fully sealed for all named extension IDs after review pass. Local reference only.
