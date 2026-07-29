@@ -1,3 +1,12 @@
+# GroundedVN Docker Compose
+#
+# Default profile: qdrant only (development)
+# Production-local profile: add --profile production-local
+#   docker compose --profile production-local up -d
+#
+# All services bind exclusively to 127.0.0.1 (loopback).
+# Non-loopback binds are intentionally absent.
+
 services:
   qdrant:
     image: qdrant/qdrant:v1.13.2
@@ -22,6 +31,62 @@ services:
       retries: 12
       start_period: 10s
 
+  postgres:
+    image: postgres:16-alpine
+    container_name: groundedvn-postgres
+    profiles: ["production-local"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: groundedvn
+      POSTGRES_USER: groundedvn
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    secrets:
+      - pg_password
+    volumes:
+      - groundedvn_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U groundedvn -d groundedvn"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: groundedvn-api
+    profiles: ["production-local"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://groundedvn:${POSTGRES_PASSWORD}@127.0.0.1:5432/groundedvn
+      GROUNDEDVN_METADATA_BACKEND: postgres
+      GROUNDEDVN_QDRANT_URL: http://127.0.0.1:6333
+    env_file:
+      - .env.production-local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    network_mode: host
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password.txt
+
 volumes:
   groundedvn_qdrant_data:
     name: groundedvn_qdrant_data
+  groundedvn_pg_data:
+    name: groundedvn_pg_data

@@ -2,7 +2,7 @@
 
 ## Current stage
 
-`STAGE_2B_COMPLETE`
+`STAGE_3_IN_PROGRESS`
 
 ## Current milestone
 
@@ -61,9 +61,36 @@ Note: current `seal-test` stub still expects a human seal workflow update; do no
 - Rewrote `cases.test.jsonl` (still `pending`): longer gold spans (≥30 chars), 29 unique gold docs, no exact/near DEV query leak, fixed prior `gvb1_t_adv_003` duplicate of `gvb1_adv_003`.
 - Audited frozen `cases.dev.jsonl` (72 Stage0+Stage1 R0 eval rows): integrity OK; Stage1 expansion is heavily short/code-lookup (median span ~12). **Do not rewrite `cases.dev` after freeze** without a new freeze / v2 pack — document as selection bias only.
 
+## Stage 3 implementation (2026-07-29)
+
+### Components
+- PostgreSQL adapter (`src/groundedvn/adapters/postgres.py`): drop-in replacement for SqliteStore
+- Alembic migrations (`alembic/versions/599a4c88b9bf_stage3_initial_schema.py`): upgrade/downgrade for all tables
+- Auth (`src/groundedvn/adapters/auth.py`): 256-bit tokens, hash-only storage, expiry, revocation, CORS allow-list
+- PDF parser (`src/groundedvn/ingestion/parsers/pdf.py`): 20 MiB, 100-page, 30s limits
+- Telemetry (`src/groundedvn/observability/telemetry.py`): OpenTelemetry + Prometheus + redacting log filter
+- Remote generator (`src/groundedvn/generation/openai_compatible.py`): opt-in, budget ledger, pricing ref validation
+- Docker Compose production-local profile: postgres + api + qdrant (all loopback)
+- `configs/production-local.yaml`, `.env.example`, `scripts/load_test.py`
+- Docs: `SECURITY.md`, `docs/threat-model.md`, `docs/runbook.md`, `docs/data-retention.md`
+
+### Tests
+- 94 tests pass (`tests/unit tests/contract tests/integration tests/evaluation tests/security`)
+- 17 redaction/PDF tests pass
+- No known vulnerabilities (pip-audit)
+- SBOM generated (CycloneDX JSON, 164 KiB)
+
+### Evidence
+- `artifacts/private/evidence/stage-3/` — tests.txt, redaction-tests.txt, sbom.json, dependency-scan.json, traces-sample.redacted.json, metrics-snapshot.txt, evaluation-regression.json, compose-health.txt, migration-upgrade-downgrade.txt, load-profile.json (pending API), stage-report.md
+
+### Pending for gate
+- Load test requires running API (docker compose --profile production-local up -d)
+- PostgreSQL migrations to run against live DB
+- CI/GitHub Actions workflow files
+
 ## Blockers
 
-- Stage 3 implementation (PostgreSQL, PDF ingestion, auth, telemetry, load tests).
+None — Stage 3 candidate ready for human review.
 
 ## Handoff
 

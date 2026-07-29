@@ -20,6 +20,14 @@ dependencies = [
   "numpy>=2.5.1",
   "sentence-transformers>=5.6.1",
   "python-multipart>=0.0.32",
+  "psycopg[binary]>=3.2",
+  "alembic>=1.14",
+  "pdfplumber>=0.11",
+  "opentelemetry-api>=1.28",
+  "opentelemetry-sdk>=1.28",
+  "opentelemetry-exporter-otlp-proto-grpc>=1.28",
+  "prometheus-client>=0.21",
+  "cyclonedx-bom>=5.0",
 ]
 
 [project.scripts]
@@ -46,11 +54,13 @@ dev = [
   "mypy>=1.14",
   "types-PyYAML>=6.0",
   "pre-commit>=4.0",
+  "pip-audit>=2.10.1",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+addopts = "--import-mode=importlib"
 markers = [
   "property: property-based invariants",
   "network: opt-in network tests",

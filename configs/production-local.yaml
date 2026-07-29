@@ -1,0 +1,73 @@
+# Production-local configuration for Stage 3
+# Used by: docker compose --profile production-local
+# All services bind to loopback (127.0.0.1) only.
+
+chunker:
+  version: "groundedvn-chunker-v1"
+  words: 500
+  overlap_words: 75
+
+lexical:
+  analyzer_id: "groundedvn-bm25-v1"
+  k1: 1.2
+  b: 0.75
+  stopwords: []
+  tokenizer: "unicode_word_lower"
+
+dense:
+  enabled: false
+
+fusion:
+  method: rrf
+  k: 60
+  channel_limit: 50
+  fused_limit: 30
+
+reranker:
+  enabled: false
+
+context:
+  max_evidence: 6
+  max_chars: 6000
+
+generation:
+  mode: extractive
+  adapter: none
+
+abstention:
+  min_evidence_hits: 1
+  min_top_score: 0.0
+  min_quote_code_points: 12
+
+qdrant:
+  url: "http://127.0.0.1:6333"
+  collection_prefix: "groundedvn"
+  prefer_grpc: false
+  timeout_seconds: 30.0
+
+gate:
+  min_retrieval_recall_at_5: 0.60
+  max_retrieval_latency_p95_ms: 800.0
+  min_answer_quality: 0.0
+
+# Stage 3 additions
+metadata_backend: postgres
+
+auth:
+  token_ttl_seconds: 3600
+  cors_allow_origins: []  # loopback only by default
+
+pdf:
+  max_bytes: 20971520  # 20 MiB
+  max_pages: 100
+  max_seconds: 30
+
+remote_generation:
+  allow_remote: false
+  daily_token_limit: 100000
+  monthly_token_limit: 1000000
+
+telemetry:
+  log_level: INFO
+  metrics_port: 9090
+  tracing_enabled: false
