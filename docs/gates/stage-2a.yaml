@@ -1,0 +1,42 @@
+schemaVersion: 1
+receiptId: groundedvn-stage-2a
+sequence: 2
+project: groundedvn
+stage: 2A
+status: approved
+previousReceipt:
+  path: docs/gates/stage-1.yaml
+  sha256: cda8f08d68da237464cde8ac90acab5de8e5d4194c018f45f473553f24371a78
+blueprint:
+  path: docs/blueprints/groundedvn-blueprint.md
+  sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
+projectState:
+  path: PROJECT_STATE.md
+  sha256: 29e44d8d464d59cddd0f6687f9d3ba7606879ba6b54fad493d200222613d5ebc
+source:
+  commit: be1b3932cc1a41b81a822ecde80c72f96119e9f4
+  cleanWorktreeVerified: true
+  dependencyLockSha256: c044a42beaf8e127523ad575e386e430939a083ba434a8d1916a2d735d7f3016
+  allowedPostSourcePaths:
+  - evidence/**
+  - docs/gates/**
+  - PROJECT_STATE.md
+evidence:
+  packetPath: evidence/groundedvn-stage-2a/packet.yaml
+  packetSha256: 5486dea84e313076889df5c045277bbe43321b855998352a6b31ad134f85625b
+  rawRunManifestPath: evidence/groundedvn-stage-2a/metrics/test-manifest-verification.json
+  rawRunManifestSha256: e3bdd8ef7d8b8ba6ab8558f3a3d67dc313307c692c40addcd429c5dddc1bbba4
+accepted:
+  kind: report
+  configPath: configs/rag.yaml
+  configSha256: c19bdfbbceea66971ef4a52917712dc896811497d46702ef653b8736ba63fa95
+  artifactOrPublisherPath: evidence/groundedvn-stage-2a/accepted-subject.yaml
+  artifactOrPublisherSha256: 99a74dfd23e805694e6b46d14f7296c8b7454a272c7f71c3ada2f2a5ce72c023
+approval:
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T07:25:00Z'
+  phrase: GROUNDEDVN STAGE 2A APPROVED. Authorize the one-time Stage 2B test run.
+nextAllowedStage: 2B
+notes: Stage 2A approved. R0+A0 retained on dev; 48 approved test cases sealed with
+  procedural holdout (non-blind single-author). No test predictions produced. Pipeline
+  freeze b266c9aa; permitted post-freeze diff verified.

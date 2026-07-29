@@ -2,12 +2,12 @@
 
 ## Current stage
 
-`STAGE_2A`
+`STAGE_2B_READY`
 
 ## Current milestone
 
-- ID: groundedvn-stage-2a-gate
-- Objective: Stage 2A gate receipt after 48 approved test cases sealed
+- ID: groundedvn-stage-2b-authorization
+- Objective: One-time frozen Stage 2B test evaluation (requires explicit authorization)
 - Owner: Phạm Hoàng Hải
 - Branch: main
 - Start date: 2026-07-29
@@ -26,7 +26,7 @@
 - [x] Pipeline-freeze commit `b266c9aa3051d85f896608187b83c064520976b0`
 - [x] 48 approved test cases in `data/groundedvn_bilingual_v1/cases.test.jsonl` (`2026-07-29T07:22:00Z`)
 - [x] Stage 2A evidence packet `evidence/groundedvn-stage-2a/`
-- [ ] Stage 2A gate receipt
+- [x] Stage 2A gate receipt `docs/gates/stage-2a.yaml`
 
 ## Required verification (after human approval)
 
@@ -57,9 +57,9 @@ Note: current `seal-test` stub still expects a human seal workflow update; do no
 
 ## Blockers
 
-- Stage 2A gate receipt pending (next commit).
+- Stage 2B requires separate authorization phrase and one-time test run.
 
 ## Handoff
 
-- Approved test manifest and evidence packet ready for gate approval.
-- No system code changed after pipeline freeze.
+- Stage 2A complete: R0+A0 frozen, 48 approved test cases sealed, gate approved.
+- Ready for authorized Stage 2B test scoring only.
