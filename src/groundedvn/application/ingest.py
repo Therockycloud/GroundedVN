@@ -5,8 +5,9 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from typing import Any
+
 from groundedvn.adapters.local_files import LocalFileSourceStore
-from groundedvn.adapters.sqlite import SqliteStore
 from groundedvn.domain.errors import TombstoneError, ValidationError
 from groundedvn.domain.models import (
     IndexManifest,
@@ -21,6 +22,7 @@ from groundedvn.domain.models import (
 from groundedvn.ingestion.chunk import chunk_document
 from groundedvn.ingestion.parsers import markdown as markdown_parser
 from groundedvn.ingestion.parsers import text as text_parser
+from groundedvn.ingestion.parsers.pdf import PdfParseError, parse_pdf
 from groundedvn.ingestion.validation import (
     detect_media_type,
     validate_content_bytes,
@@ -30,11 +32,32 @@ from groundedvn.retrieval.hybrid import HybridIndexFacade
 from groundedvn.settings import BaselineConfig
 
 
+def _parse_content(content: bytes, media_type: str) -> tuple[str, str, str]:
+    """Return (canonical_text, parser_name, parser_version)."""
+    if media_type == "text/markdown":
+        return (
+            markdown_parser.parse_markdown(content),
+            markdown_parser.PARSER_NAME,
+            markdown_parser.PARSER_VERSION,
+        )
+    if media_type == "application/pdf":
+        try:
+            text = parse_pdf(content, content_type="application/pdf")
+        except PdfParseError as exc:
+            raise ValidationError(str(exc)) from exc
+        return text, "groundedvn-pdf-v1", "1.0.0"
+    return (
+        text_parser.parse_text(content),
+        text_parser.PARSER_NAME,
+        text_parser.PARSER_VERSION,
+    )
+
+
 class IngestService:
     def __init__(
         self,
         *,
-        metadata: SqliteStore,
+        metadata: Any,
         sources: LocalFileSourceStore,
         config: BaselineConfig,
         created_by: str = "local-operator",
@@ -75,14 +98,7 @@ class IngestService:
 
         prior_index = await self.metadata.get_active_index_version(workspace_id)
 
-        if media_type == "text/markdown":
-            canonical = markdown_parser.parse_markdown(content)
-            parser_name = markdown_parser.PARSER_NAME
-            parser_version = markdown_parser.PARSER_VERSION
-        else:
-            canonical = text_parser.parse_text(content)
-            parser_name = text_parser.PARSER_NAME
-            parser_version = text_parser.PARSER_VERSION
+        canonical, parser_name, parser_version = _parse_content(content, media_type)
 
         revision = SourceRevision(
             workspace_id=workspace_id,
@@ -155,10 +171,7 @@ class IngestService:
             if prev is None or prev.status == "deleted":
                 continue
             raw = await self.sources.read(rid)
-            if prev.media_type == "text/markdown":
-                text = markdown_parser.parse_markdown(raw)
-            else:
-                text = text_parser.parse_text(raw)
+            text, _, _ = _parse_content(raw, prev.media_type)
             rebuilt = chunk_document(
                 canonical_text=text,
                 workspace_id=workspace_id,
@@ -283,7 +296,7 @@ class IngestService:
         for path in sorted(directory.rglob("*")):
             if not path.is_file():
                 continue
-            if path.suffix.lower() not in {".txt", ".text", ".md", ".markdown"}:
+            if path.suffix.lower() not in {".txt", ".text", ".md", ".markdown", ".pdf"}:
                 continue
             manifests.append(await self.ingest_file(path, **kwargs))  # type: ignore[arg-type]
         return manifests

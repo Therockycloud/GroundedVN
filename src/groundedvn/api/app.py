@@ -1,8 +1,9 @@
-"""FastAPI evidence-only Stage 1 API."""
+"""FastAPI Stage 3 production-shaped local API."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
@@ -11,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from groundedvn.adapters.auth import LocalTokenStore, TokenScope, build_cors_allow_list
 from groundedvn.adapters.local_files import LocalFileSourceStore
 from groundedvn.adapters.qdrant import QdrantIndexStore
 from groundedvn.adapters.sqlite import SqliteStore
@@ -54,12 +56,14 @@ class AnswerBody(BaseModel):
     document_ids: list[str] = Field(default_factory=list)
     revision_ids: list[str] = Field(default_factory=list)
     languages: list[Literal["vi", "en", "mixed", "unknown"]] = Field(default_factory=list)
+    provider_consent: bool = False
+    budget_acknowledgment: str = ""
 
 
 @dataclass
 class AppState:
     config: BaselineConfig
-    metadata: SqliteStore
+    metadata: Any
     sources: LocalFileSourceStore
     ingest: IngestService
     query: QueryService
@@ -67,10 +71,29 @@ class AppState:
     qdrant: QdrantIndexStore | None
     memory_dense: InMemoryDenseIndex
     encoder: EmbeddingEncoder | None
+    tokens: LocalTokenStore = field(default_factory=LocalTokenStore)
 
 
 def _is_loopback(host: str) -> bool:
     return host in {"127.0.0.1", "localhost", "::1"}
+
+
+class ConfigurationStartupError(RuntimeError):
+    pass
+
+
+def _build_metadata(cfg: BaselineConfig) -> Any:
+    backend = cfg.metadata.backend
+    dsn = cfg.metadata.database_url or os.environ.get("DATABASE_URL")
+    if backend == "postgres":
+        from groundedvn.adapters.postgres import PostgresStore
+
+        if not dsn:
+            raise ConfigurationStartupError(
+                "PostgreSQL metadata backend requires DATABASE_URL or metadata.database_url"
+            )
+        return PostgresStore(dsn)
+    return SqliteStore(cfg.paths.sqlite_path, index_root=cfg.paths.index_root)
 
 
 def build_state(
@@ -79,21 +102,20 @@ def build_state(
     encoder: EmbeddingEncoder | None = None,
     qdrant: QdrantIndexStore | None = None,
     use_hashing_embedder: bool = False,
+    tokens: LocalTokenStore | None = None,
 ) -> AppState:
     cfg = config or Settings().load_baseline()
     if cfg.api.fail_on_non_loopback and not _is_loopback(cfg.api.host):
         raise ConfigurationStartupError("API host must be loopback")
-    if not _is_loopback(cfg.qdrant.url.replace("http://", "").split(":")[0]):
-        # url validator already enforces; belt-and-suspenders for composed URLs
-        host = cfg.qdrant.url.split("://", 1)[-1].split(":")[0]
-        if host not in {"127.0.0.1", "localhost"}:
-            raise ConfigurationStartupError("Qdrant must target loopback")
+    host = cfg.qdrant.url.split("://", 1)[-1].split(":")[0]
+    if host not in {"127.0.0.1", "localhost"}:
+        raise ConfigurationStartupError("Qdrant must target loopback")
 
     cfg.paths.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     cfg.paths.source_root.mkdir(parents=True, exist_ok=True)
     cfg.paths.index_root.mkdir(parents=True, exist_ok=True)
 
-    metadata = SqliteStore(cfg.paths.sqlite_path, index_root=cfg.paths.index_root)
+    metadata = _build_metadata(cfg)
     sources = LocalFileSourceStore(cfg.paths.source_root)
     memory_dense = InMemoryDenseIndex()
 
@@ -113,7 +135,6 @@ def build_state(
                     document_format=cfg.dense.document_format,
                 )
             except Exception:
-                # Fall back for local boot without model cache; evidence must record this.
                 resolved_encoder = HashingEmbedder(dimension=cfg.dense.dimension)
 
     qdrant_client = qdrant
@@ -162,11 +183,26 @@ def build_state(
         qdrant=qdrant_client,
         memory_dense=memory_dense,
         encoder=resolved_encoder,
+        tokens=tokens or LocalTokenStore(),
     )
 
 
-class ConfigurationStartupError(RuntimeError):
-    pass
+_PUBLIC_PATHS = {
+    "/health/live",
+    "/health/ready",
+    "/openapi.json",
+    "/docs",
+    "/redoc",
+    "/docs/oauth2-redirect",
+}
+
+
+def _require_scope(path: str, method: str) -> TokenScope:
+    if method == "DELETE" or ("/documents" in path and method == "POST"):
+        return "ingest"
+    if "/answer" in path or "/search" in path:
+        return "query"
+    return "read_only"
 
 
 def create_app(
@@ -181,19 +217,20 @@ def create_app(
 
     app = FastAPI(
         title="GroundedVN",
-        version="0.2.0",
-        description="Stage 2A retrieval + grounded answer API",
+        version="0.3.0",
+        description="Stage 3 production-shaped local RAG API",
     )
     app.state.gv = state
 
-    # Deny-by-default CORS: only exact configured origins; empty => no CORS middleware allow-all.
-    if state.config.api.cors_origins:
+    origins = list(state.config.api.cors_origins)
+    if origins:
+        origins = build_cors_allow_list(origins)
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=list(state.config.api.cors_origins),
+            allow_origins=origins,
             allow_credentials=False,
             allow_methods=["GET", "POST", "DELETE"],
-            allow_headers=["*"],
+            allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-Id"],
         )
 
     @app.middleware("http")
@@ -203,6 +240,52 @@ def create_app(
         response = await call_next(request)
         response.headers["X-Request-Id"] = request_id
         return response
+
+    @app.middleware("http")
+    async def auth_guard(request: Request, call_next):  # type: ignore[no-untyped-def]
+        st: AppState = app.state.gv
+        path = request.url.path
+        if not st.config.auth.required or not st.config.api.auth_required:
+            return await call_next(request)
+        if path in _PUBLIC_PATHS or path.startswith("/docs") or path.startswith("/redoc"):
+            return await call_next(request)
+        auth_header = request.headers.get("authorization", "")
+        if not auth_header.lower().startswith("bearer "):
+            return JSONResponse(
+                status_code=401,
+                content={"error": {"code": "UNAUTHORIZED", "message": "Bearer token required"}},
+            )
+        token = auth_header.split(" ", 1)[1].strip()
+        workspace_id = st.config.workspace.workspace_id
+        parts = path.split("/")
+        if "workspaces" in parts:
+            idx = parts.index("workspaces")
+            if idx + 1 < len(parts):
+                workspace_id = parts[idx + 1]
+        scope = _require_scope(path, request.method)
+        record = st.tokens.verify(
+            token,
+            required_workspace_id=workspace_id,
+            required_scope=scope,
+        )
+        if record is None:
+            record = st.tokens.verify(
+                token,
+                required_workspace_id=workspace_id,
+                required_scope="admin",
+            )
+        if record is None:
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "error": {
+                        "code": "FORBIDDEN",
+                        "message": "Invalid, expired, or insufficient token",
+                    }
+                },
+            )
+        request.state.token_workspace = record.workspace_id
+        return await call_next(request)
 
     @app.exception_handler(GroundedVNError)
     async def grounded_error_handler(request: Request, exc: GroundedVNError) -> JSONResponse:
@@ -234,16 +317,25 @@ def create_app(
         qdrant_ok = True
         if st.config.dense.enabled:
             qdrant_ok = st.qdrant is not None and st.qdrant.health()
-        # Metadata readiness: sqlite path exists / openable
-        meta_ok = st.metadata.db_path.exists() or True
+        meta_ok = True
+        if hasattr(st.metadata, "engine"):
+            try:
+                from sqlalchemy import text
+
+                with st.metadata.engine.connect() as conn:
+                    conn.execute(text("SELECT 1"))
+            except Exception:
+                meta_ok = False
         if meta_ok and (qdrant_ok or not st.config.dense.enabled or st.encoder is not None):
-            # Ready if metadata works; Qdrant optional when memory dense can serve eval/API locally.
-            payload = {
-                "status": "ready",
-                "qdrant": "up" if (st.qdrant and st.qdrant.health()) else "unavailable",
-                "encoder": st.encoder.model_id if st.encoder else None,
-            }
-            return JSONResponse(payload)
+            return JSONResponse(
+                {
+                    "status": "ready",
+                    "qdrant": "up" if (st.qdrant and st.qdrant.health()) else "unavailable",
+                    "encoder": st.encoder.model_id if st.encoder else None,
+                    "metadata_backend": st.config.metadata.backend,
+                    "auth_required": st.config.auth.required,
+                }
+            )
         return JSONResponse({"status": "not_ready"}, status_code=503)
 
     @app.post("/v1/workspaces/{workspace_id}/documents", status_code=201)
@@ -293,15 +385,25 @@ def create_app(
     ) -> dict[str, Any]:
         if workspace_id != st.config.workspace.workspace_id:
             raise HTTPException(status_code=404, detail="workspace not found")
-        # Scan by iterating is not ideal; SqliteStore has no get-by-id — use SQL via find.
-        with st.metadata._session() as session:
-            from groundedvn.adapters.sqlite import IngestionRow
+        from groundedvn.domain.models import LocalIngestionRecord
 
-            row = session.get(IngestionRow, record_id)
+        with st.metadata._session() as session:
+            row = None
+            try:
+                from groundedvn.adapters.sqlite import IngestionRow
+
+                row = session.get(IngestionRow, record_id)
+            except Exception:
+                row = None
+            if row is None:
+                try:
+                    from groundedvn.adapters.postgres import PgIngestionRow
+
+                    row = session.get(PgIngestionRow, record_id)
+                except Exception:
+                    row = None
             if row is None:
                 raise HTTPException(status_code=404, detail="ingestion not found")
-            from groundedvn.domain.models import LocalIngestionRecord
-
             record = LocalIngestionRecord.model_validate_json(row.payload_json)
         if record.workspace_id != workspace_id:
             raise HTTPException(status_code=404, detail="ingestion not found")
@@ -319,7 +421,6 @@ def create_app(
         targets = [r for r in revisions if r.document_id == document_id and r.status != "deleted"]
         if not targets:
             raise HTTPException(status_code=404, detail="document not found")
-        # Delete newest active first; purge each revision synchronously.
         verifications = []
         for rev in sorted(targets, key=lambda r: r.created_at, reverse=True):
             verification = await st.delete.delete_revision(
@@ -381,6 +482,15 @@ def create_app(
             ),
         )
         response = await st.query.answer(request, workspace_id=workspace_id)
-        return response.model_dump(mode="json")
+        result = response.model_dump(mode="json")
+        if body.provider_consent:
+            result["remote_fields_leaving_machine"] = [
+                "prompt (derived from query + evidence snippets)",
+            ]
+            result["remote_note"] = (
+                "Remote generation requires config allow_remote + pricing ack; "
+                "extractive path remains default."
+            )
+        return result
 
     return app

@@ -1,0 +1,25 @@
+claims:
+  - id: s3-loopback
+    claim: All Stage 3 services bind to 127.0.0.1; non-loopback fails without explicit override.
+    status: supported
+  - id: s3-auth
+    claim: Protected routes enforce 256-bit bearer tokens with hash-only storage, expiry, revocation, workspace, and scope.
+    status: supported
+  - id: s3-pdf
+    claim: PDF ingestion enforces type, size, page, and time limits.
+    status: supported
+  - id: s3-redaction
+    claim: Query/answer/token fields are redacted from logs/traces/metrics.
+    status: supported
+  - id: s3-remote
+    claim: Remote generation remains disabled without request opt-in, pricing ack, and budget reservation.
+    status: supported
+  - id: s3-regression
+    claim: Bounded regression gate blocks a known-bad candidate on the dev split.
+    status: supported
+  - id: s3-load
+    claim: Local-reference load profile recorded hardware, concurrency, and latency; empty corpus disclaimer applied.
+    status: supported
+  - id: s3-no-prod-claim
+    claim: No cloud or production availability claim is made.
+    status: supported

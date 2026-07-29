@@ -1,0 +1,20 @@
+{
+  "profile": "local-reference",
+  "hardware": {
+    "platform": "macOS-15.7.7-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.13",
+    "node": "Macbook.local"
+  },
+  "corpus_note": "See data/groundedvn_bilingual_v1/manifest.json for corpus details.",
+  "concurrency": 4,
+  "total_requests": 50,
+  "successful": 50,
+  "errors": 0,
+  "elapsed_wall_s": 0.338,
+  "throughput_rps": 148.07,
+  "latency_p50_s": 0.0116,
+  "latency_p95_s": 0.0812,
+  "latency_p99_s": 0.0817,
+  "disclaimer": "Local reference implementation only. No production availability claim."
+}

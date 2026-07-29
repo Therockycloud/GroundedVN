@@ -41,9 +41,7 @@ services:
     environment:
       POSTGRES_DB: groundedvn
       POSTGRES_USER: groundedvn
-      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
-    secrets:
-      - pg_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groundedvn_stage3_dev}
     volumes:
       - groundedvn_pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -63,27 +61,25 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      DATABASE_URL: postgresql+psycopg://groundedvn:${POSTGRES_PASSWORD}@127.0.0.1:5432/groundedvn
+      DATABASE_URL: postgresql+psycopg://groundedvn:${POSTGRES_PASSWORD:-groundedvn_stage3_dev}@127.0.0.1:5432/groundedvn
       GROUNDEDVN_METADATA_BACKEND: postgres
       GROUNDEDVN_QDRANT_URL: http://127.0.0.1:6333
+      GROUNDEDVN_AUTH_REQUIRED: "true"
     env_file:
-      - .env.production-local
+      - path: .env.production-local
+        required: false
     depends_on:
       postgres:
         condition: service_healthy
       qdrant:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8000/health || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8000/health/live || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 6
       start_period: 15s
     network_mode: host
-
-secrets:
-  pg_password:
-    file: ./secrets/pg_password.txt
 
 volumes:
   groundedvn_qdrant_data:

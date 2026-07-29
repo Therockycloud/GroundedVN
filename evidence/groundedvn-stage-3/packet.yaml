@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: groundedvn-stage-3
+title: GroundedVN Stage 3 — production-shaped local service
+project: local/GroundedVN
+ref: 378e97f0417f4049670fe1fa54206c854aefc004
+capturedAt: '2026-07-29'
+capturedBy: pham-hoang-hai
+licenseNotes: Code Apache-2.0; evaluation data CC BY 4.0.
+status: candidate
+disclaimer: Local reference implementation only. No production availability claim.
+artifacts:
+- path: accepted-subject.yaml
+  sha256: 6b5ca40f81d7ea4c9ce14486be148b5daf21bc2ed1ac53206c6e2278c81ea123
+  purpose: accepted-subject
+- path: claims.yaml
+  sha256: 8cb70dc985dfbfb54960d0e241a8a2673d2843e1b389fbf01fd3ca5ec19fb3f1
+  purpose: claims
+- path: evaluation-regression.json
+  sha256: 1b3b96ba80b3038843bf26c3ed2853d4b212b8744f6528f91b49dee97b69b556
+  purpose: evaluation-regression
+- path: load-profile.json
+  sha256: 7c422ae84237c8a70a5136ce07df195511b2db431aeedf61f88874c76e4965da
+  purpose: load-profile
+- path: notes/limitations.md
+  sha256: b94a455fd00c08cb3ee1ae65676ef5e9514e5246ca9f2f762c9df84c8762ca39
+  purpose: limitations
+- path: stage-report.md
+  sha256: 663ed4769210a9627b524cb9b181023c3aea8e5f6eddd99fd0a740dada8e1e35
+  purpose: stage-report

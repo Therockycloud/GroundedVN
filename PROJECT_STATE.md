@@ -2,7 +2,7 @@
 
 ## Current stage
 
-`STAGE_3_IN_PROGRESS`
+`STAGE_3_CANDIDATE_READY`
 
 ## Current milestone
 
@@ -83,14 +83,22 @@ Note: current `seal-test` stub still expects a human seal workflow update; do no
 ### Evidence
 - `artifacts/private/evidence/stage-3/` — tests.txt, redaction-tests.txt, sbom.json, dependency-scan.json, traces-sample.redacted.json, metrics-snapshot.txt, evaluation-regression.json, compose-health.txt, migration-upgrade-downgrade.txt, load-profile.json (pending API), stage-report.md
 
-### Completed (2026-07-29T08:30Z)
-- Load test: 50/50 OK, p50=11ms, p95=81ms, 148 req/s (local reference, empty corpus)
-- PostgreSQL migrations: upgrade/downgrade/upgrade round-trip verified on live DB
-- CI: `.github/workflows/ci.yml` with tests, migration, pip-audit, SBOM, gitleaks
+### Wired into API (2026-07-29T11:00Z)
+- PDF ingest path (`validation.py` + `ingest.py` + `parsers/pdf.py`)
+- Postgres metadata selected only when `metadata.backend=postgres`
+- Auth middleware on protected routes when `auth.required=true`
+- Dockerfile + production-local compose (loopback binds)
+- Pricing snapshot `configs/pricing/openai-gpt4o-mini-2025-07-29.yaml`
+- Evidence packet `evidence/groundedvn-stage-3/` (candidate)
+- Tests: **102 passed**
+
+### Pending human gate
+- Approve Stage 3 with an explicit phrase before writing `docs/gates/stage-3.yaml`
+- Suggested phrase: `GROUNDEDVN STAGE 3 APPROVED.`
 
 ## Blockers
 
-None — Stage 3 candidate ready for human review.
+None — Stage 3 candidate ready for human review and gate approval.
 
 ## Handoff
 

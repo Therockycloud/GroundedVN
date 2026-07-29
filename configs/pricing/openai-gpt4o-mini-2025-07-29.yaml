@@ -1,0 +1,17 @@
+provider: openai
+model_id: gpt-4o-mini
+pricing_ref: openai-gpt4o-mini-2025-07-snapshot
+currency: USD
+vnd_per_usd: 25400
+vnd_conversion_source: manual operator snapshot
+vnd_conversion_date: '2025-07-29'
+input_price_per_1m_tokens_usd: 0.15
+output_price_per_1m_tokens_usd: 0.6
+effective_date: '2025-07-29'
+expires_at: '2025-08-28'
+reviewer: pham-hoang-hai
+notes: 'Stage 3 reviewed pricing snapshot. Remote generation remains disabled by default.
+  Expired or unknown pricing fails closed.
+
+  '
+content_sha256: 891301973da40988f0de13c886d42c4fb8e5b557f408e8f140f6cca04065f526

@@ -1,0 +1,8 @@
+kind: production-local-service
+pipeline: R0+A0
+configPath: configs/production-local.yaml
+metadataBackend: postgres
+auth: local-token-256bit-hash-only
+pdfLimits: {maxBytes: 20971520, maxPages: 100, maxSeconds: 30}
+remoteGeneration: disabled-by-default
+disclaimer: Local reference implementation only. No production availability claim.

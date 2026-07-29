@@ -89,6 +89,7 @@ class ApiSettings(BaseModel):
     port: int = 8000
     cors_origins: list[str] = Field(default_factory=list)
     fail_on_non_loopback: bool = True
+    auth_required: bool = False
 
     @field_validator("host")
     @classmethod
@@ -96,6 +97,30 @@ class ApiSettings(BaseModel):
         if value not in {"127.0.0.1", "localhost", "::1"}:
             raise ValueError("API host must be loopback")
         return value
+
+
+class AuthSettings(BaseModel):
+    required: bool = False
+    token_ttl_seconds: int = 3600
+    bootstrap_token_hash: str | None = None
+
+
+class MetadataSettings(BaseModel):
+    backend: Literal["sqlite", "postgres"] = "sqlite"
+    database_url: str | None = None
+
+
+class PdfSettings(BaseModel):
+    max_bytes: int = 20 * 1024 * 1024
+    max_pages: int = 100
+    max_seconds: int = 30
+
+
+class RemoteGenerationSettings(BaseModel):
+    allow_remote: bool = False
+    daily_token_limit: int = 100_000
+    monthly_token_limit: int = 1_000_000
+    budget_ledger_path: str = "artifacts/private/budget-ledger.json"
 
 
 class EvaluationSettings(BaseModel):
@@ -131,6 +156,10 @@ class BaselineConfig(BaseModel):
     abstention: AbstentionSettings = Field(default_factory=AbstentionSettings)
     qdrant: QdrantSettings = Field(default_factory=QdrantSettings)
     api: ApiSettings = Field(default_factory=ApiSettings)
+    auth: AuthSettings = Field(default_factory=AuthSettings)
+    metadata: MetadataSettings = Field(default_factory=MetadataSettings)
+    pdf: PdfSettings = Field(default_factory=PdfSettings)
+    remote_generation: RemoteGenerationSettings = Field(default_factory=RemoteGenerationSettings)
     retrieval_mode: Literal["lexical", "dense", "hybrid"] = "lexical"
     evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
     workspace: WorkspaceSettings = Field(default_factory=WorkspaceSettings)
@@ -147,10 +176,20 @@ class Settings(BaseSettings):
     qdrant_url: str | None = None
     cors_origins: str | None = None
     workspace_id: str | None = None
+    metadata_backend: str | None = None
+    database_url: str | None = None
+    auth_required: bool | None = None
+    allow_non_loopback: bool = False
 
     def load_baseline(self) -> BaselineConfig:
         if self.config_path.exists():
             raw: dict[str, Any] = yaml.safe_load(self.config_path.read_text(encoding="utf-8")) or {}
+            # Map production-local flat keys into nested models
+            if "metadata_backend" in raw and "metadata" not in raw:
+                raw["metadata"] = {"backend": raw.pop("metadata_backend")}
+            if "auth" in raw and isinstance(raw["auth"], dict):
+                if "required" not in raw["auth"] and "token_ttl_seconds" in raw["auth"]:
+                    raw["auth"].setdefault("required", False)
             config = BaselineConfig.model_validate(raw)
         else:
             config = BaselineConfig()
@@ -165,6 +204,19 @@ class Settings(BaseSettings):
             config.api.cors_origins = origins
         if self.workspace_id is not None:
             config.workspace.workspace_id = self.workspace_id
+        if self.metadata_backend is not None:
+            config.metadata.backend = self.metadata_backend  # type: ignore[assignment]
+        if self.database_url is not None:
+            config.metadata.database_url = self.database_url
+        if self.auth_required is not None:
+            config.auth.required = self.auth_required
+            config.api.auth_required = self.auth_required
+        if self.allow_non_loopback:
+            # Explicit operator override for TLS-proxy setups
+            object.__setattr__(config.api, "fail_on_non_loopback", False)
+        # Sync api.auth_required from auth.required
+        if config.auth.required:
+            config.api.auth_required = True
         return config
 
 

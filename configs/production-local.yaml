@@ -2,6 +2,10 @@
 # Used by: docker compose --profile production-local
 # All services bind to loopback (127.0.0.1) only.
 
+pipeline_id: R0
+pipeline_version: groundedvn-lexical-r0-v1
+description: Stage 3 production-local reference service
+
 chunker:
   version: "groundedvn-chunker-v1"
   words: 500
@@ -45,17 +49,20 @@ qdrant:
   prefer_grpc: false
   timeout_seconds: 30.0
 
-gate:
-  min_retrieval_recall_at_5: 0.60
-  max_retrieval_latency_p95_ms: 800.0
-  min_answer_quality: 0.0
-
-# Stage 3 additions
-metadata_backend: postgres
+api:
+  host: "127.0.0.1"
+  port: 8000
+  cors_origins: []
+  fail_on_non_loopback: true
+  auth_required: true
 
 auth:
+  required: true
   token_ttl_seconds: 3600
-  cors_allow_origins: []  # loopback only by default
+
+metadata:
+  backend: postgres
+  # DATABASE_URL / GROUNDEDVN_DATABASE_URL overrides this at runtime
 
 pdf:
   max_bytes: 20971520  # 20 MiB
@@ -66,8 +73,11 @@ remote_generation:
   allow_remote: false
   daily_token_limit: 100000
   monthly_token_limit: 1000000
+  budget_ledger_path: artifacts/private/budget-ledger.json
 
-telemetry:
-  log_level: INFO
-  metrics_port: 9090
-  tracing_enabled: false
+retrieval_mode: lexical
+
+gate:
+  min_retrieval_recall_at_5: 0.60
+  max_retrieval_latency_p95_ms: 800.0
+  min_answer_quality: 0.0
