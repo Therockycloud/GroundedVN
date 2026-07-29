@@ -3,7 +3,7 @@ receiptId: groundedvn-stage-1
 sequence: 1
 project: groundedvn
 stage: '1'
-status: pending
+status: approved
 previousReceipt:
   path: docs/gates/stage-0.yaml
   sha256: 9d246a5c94581162dac3466a8739b2c88847fc0e9e34e66015f520e3023c5964
@@ -12,7 +12,7 @@ blueprint:
   sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
 projectState:
   path: PROJECT_STATE.md
-  sha256: 7ec127aadb53dd62ce1c09ebd3f940d3980c30018eee7b67fa0a4cd89a91804f
+  sha256: d46e24207bc24fa1ba016100e00b7848a4ae0877fc436a0e5b579411fe3e030f
 source:
   commit: dbb893002404817ec9117d024b7d35d6087e159a
   cleanWorktreeVerified: true
@@ -33,10 +33,10 @@ accepted:
   artifactOrPublisherPath: evidence/groundedvn-stage-1/accepted-subject.yaml
   artifactOrPublisherSha256: 0ffc9b8e71ccf053c5be922afbb405655497345b7127c6aa8c3156dd36bb77e0
 approval:
-  actor: ''
-  approvedAt: null
-  phrase: ''
-nextAllowedStage: null
-notes: Pending human approval. Selected R0 macro nDCG@10=0.7396945233227448 on 48
-  directional / 72 approved cases. R1/R2 failed pre-registered promotion gate (latency;
-  R1 also direction regression).
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T06:13:30Z'
+  phrase: GROUNDEDVN STAGE 1 APPROVED. Proceed to Stage 2A.
+nextAllowedStage: 2A
+notes: Stage 1 approved. Selected R0 macro nDCG@10=0.7396945233227448 on 48 directional
+  / 72 approved cases. R1/R2 failed pre-registered promotion gate (latency; R1 also
+  direction regression).
