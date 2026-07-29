@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: groundedvn-stage-2b
+title: GroundedVN Stage 2B — one-time frozen test evaluation
+project: local/GroundedVN
+ref: b9bf55dcf7894ea43cd6e2e023059d5708bfa748
+capturedAt: '2026-07-29'
+capturedBy: pham-hoang-hai
+licenseNotes: Code Apache-2.0; evaluation data CC BY 4.0.
+testConsumptionId: tc_0351d5783ada49ae
+testConsumptionStatus: SUCCEEDED
+artifacts:
+- path: accepted-subject.yaml
+  sha256: 46f2f4513416ab0476fd7a3b766fe01278001a093a9d139186adcd461c740192
+  purpose: accepted-subject
+- path: claims.yaml
+  sha256: ba4034a84f139767f635937e66b664f9b53c84e06acbbfc38e68c9aab41662b1
+  purpose: claims
+- path: notes/limitations.md
+  sha256: 3ae208c85d0ba8699db15f44bb652e6ef50a246f438afc144336276721ae239e
+  purpose: limitations

@@ -1,0 +1,47 @@
+schemaVersion: 1
+receiptId: groundedvn-stage-2b
+sequence: 3
+project: groundedvn
+stage: 2B
+status: approved
+previousReceipt:
+  path: docs/gates/stage-2a.yaml
+  sha256: f08df31b702d55703bdb0beae2e33f448bc73c249170ad7dbff5afce195bf98e
+blueprint:
+  path: docs/blueprints/groundedvn-blueprint.md
+  sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
+projectState:
+  path: PROJECT_STATE.md
+  sha256: 70a04a1b4393edb03cc0d4b663fd20a73f4359e39fa1a3fae155d992314a0c15
+source:
+  commit: b266c9aa3051d85f896608187b83c064520976b0
+  cleanWorktreeVerified: false
+  allowedPostSourcePaths:
+  - artifacts/private/evidence/stage-2b/**
+  - evidence/groundedvn-stage-2b/**
+  - scripts/run_stage2b.py
+  - PROJECT_STATE.md
+  - docs/gates/**
+testConsumption:
+  consumptionId: tc_0351d5783ada49ae
+  status: SUCCEEDED
+  startedAt: '2026-07-29T07:57:21.237196+00:00'
+  completedAt: '2026-07-29T08:01:19.727000+00:00'
+evidence:
+  packetPath: evidence/groundedvn-stage-2b/packet.yaml
+  packetSha256: 4d8f84162358eb0ce942321842b3a25096ccd53e7ba9a0d6e22e03080a50a43c
+accepted:
+  kind: report
+  configPath: configs/rag.yaml
+  configSha256: c19bdfbbceea66971ef4a52917712dc896811497d46702ef653b8736ba63fa95
+  artifactOrPublisherPath: evidence/groundedvn-stage-2b/accepted-subject.yaml
+  artifactOrPublisherSha256: 46f2f4513416ab0476fd7a3b766fe01278001a093a9d139186adcd461c740192
+approval:
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T08:10:00Z'
+  phrase: GROUNDEDVN STAGE 2B APPROVED. Proceed to Stage 3.
+nextAllowedStage: '3'
+notes: 'Stage 2B one-time test run completed. A0 selected (extractive); A1 disqualified
+  due to NumPy/torch env incompatibility forcing FakeGenerator. abstention_f1=0.0
+  and adversarial_successes=8 are known A0 baseline limitations. No implementation
+  change was made. Single-author non-blind procedural holdout. Consumption ID: tc_0351d5783ada49ae'

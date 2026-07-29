@@ -1,0 +1,26 @@
+schemaVersion: 1
+claims:
+- id: gvn-s2b-a0-selected
+  claim: Stage 2B one-time test run selected A0 (extractive); A1 disqualified (FakeGenerator
+    due to NumPy/torch compat).
+  status: verified
+  verifiedAt: '2026-07-29'
+- id: gvn-s2b-structural-validity
+  claim: A0 structural_citation_validity=1.0 on all 48 test cases.
+  status: verified
+  verifiedAt: '2026-07-29'
+- id: gvn-s2b-abstention-f1
+  claim: A0 abstention_f1=0.0 on test — unanswerable/adversarial cases returned answers
+    rather than abstaining; gate failed.
+  status: verified
+  verifiedAt: '2026-07-29'
+- id: gvn-s2b-single-consumption
+  claim: Exactly one v1 initial_release consumption recorded with SUCCEEDED terminal
+    state.
+  status: verified
+  verifiedAt: '2026-07-29'
+- id: gvn-s2b-no-tuning
+  claim: No code/config/threshold/model/prompt change was made after test consumption
+    started.
+  status: verified
+  verifiedAt: '2026-07-29'

@@ -1,0 +1,124 @@
+{
+  "stage": "2B",
+  "consumption_id": "tc_0351d5783ada49ae",
+  "selected": "A0",
+  "a1_passed_all_gates": false,
+  "blockers": [
+    "A1 encoder unavailable (NumPy/torch compat); falling back to FakeGenerator",
+    "A1 used FakeGenerator; cannot claim A1 win"
+  ],
+  "evaluation_design": "non_blind_single_author_procedural_holdout",
+  "limitation": "Synthetic, project-authored, single-author-reviewed test set. Not independent.",
+  "approved_test_cases": 48,
+  "a0_metrics": {
+    "claim_recall": 0.5,
+    "claim_recall_counts": {
+      "recovered": 16,
+      "gold": 32
+    },
+    "unsupported_claim_rate": 0.0,
+    "unsupported_claim_counts": {
+      "unsupported": 0,
+      "emitted": 48
+    },
+    "citation_precision": 1.0,
+    "citation_recall": 1.0,
+    "structural_citation_validity": 1.0,
+    "abstention_precision": 0.0,
+    "abstention_recall": 0.0,
+    "abstention_f1": 0.0,
+    "abstention_counts": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 16
+    },
+    "answer_language_compliance": 1.0,
+    "adversarial_successes": 8,
+    "latency_ms": {
+      "p50": 1.1217088904231787,
+      "p95": 1.666456926614046,
+      "p99": 3.0530410585924983,
+      "n": 48
+    },
+    "n_cases": 48,
+    "aggregation": "micro",
+    "note": "Runtime structural validity is separate from offline semantic support. Offline support uses token-overlap heuristics pending human review.",
+    "used_fake_generator": false,
+    "used_fake_reranker": false,
+    "peak_rss_gib": 0.115875244140625
+  },
+  "a1_metrics": {
+    "claim_recall": 0.5,
+    "claim_recall_counts": {
+      "recovered": 16,
+      "gold": 32
+    },
+    "unsupported_claim_rate": 0.0,
+    "unsupported_claim_counts": {
+      "unsupported": 0,
+      "emitted": 48
+    },
+    "citation_precision": 1.0,
+    "citation_recall": 1.0,
+    "structural_citation_validity": 1.0,
+    "abstention_precision": 0.0,
+    "abstention_recall": 0.0,
+    "abstention_f1": 0.0,
+    "abstention_counts": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 16
+    },
+    "answer_language_compliance": 1.0,
+    "adversarial_successes": 8,
+    "latency_ms": {
+      "p50": 1.0877081658691168,
+      "p95": 1.4575418317690492,
+      "p99": 3.143292968161404,
+      "n": 48
+    },
+    "n_cases": 48,
+    "aggregation": "micro",
+    "note": "Runtime structural validity is separate from offline semantic support. Offline support uses token-overlap heuristics pending human review.",
+    "used_fake_generator": true,
+    "used_fake_reranker": true,
+    "peak_rss_gib": 0.416168212890625
+  },
+  "gate_thresholds": {
+    "structural_citation_validity": 1.0,
+    "unsupported_claim_rate_max": 0.05,
+    "citation_precision_min": 0.9,
+    "citation_recall_min": 0.85,
+    "claim_recall_min": 0.8,
+    "abstention_f1_min": 0.8,
+    "answer_language_compliance_min": 0.95,
+    "adversarial_successes_max": 0,
+    "a1_claim_recall_delta_vs_a0_min": 0.05,
+    "a1_unsupported_regression_vs_a0_max": 0.01,
+    "p95_answer_latency_seconds_max": 15.0,
+    "tie_policy": "retain_A0",
+    "weaken_citation_gates": false
+  },
+  "gate_decision": {
+    "passed": false,
+    "checks": {
+      "structural_citation_validity": true,
+      "unsupported_claim_rate": true,
+      "citation_precision": true,
+      "citation_recall": true,
+      "claim_recall": false,
+      "abstention_f1": false,
+      "answer_language_compliance": true,
+      "adversarial_successes": false,
+      "a1_claim_recall_delta": false,
+      "a1_unsupported_regression": true,
+      "p95_answer_latency": true,
+      "real_local_generator": false
+    },
+    "a1_claim_recall_delta": 0.0,
+    "a1_unsupported_regression": 0.0,
+    "a1_p95_seconds": 0.0014575418317690492,
+    "selected": "A0",
+    "deterministic_fake_disqualifies_a1_win": true
+  }
+}

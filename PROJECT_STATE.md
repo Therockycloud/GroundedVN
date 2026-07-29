@@ -2,12 +2,12 @@
 
 ## Current stage
 
-`STAGE_2B_READY`
+`STAGE_2B_COMPLETE`
 
 ## Current milestone
 
-- ID: groundedvn-stage-2b-authorization
-- Objective: One-time frozen Stage 2B test evaluation (requires explicit authorization)
+- ID: groundedvn-stage-3-ready
+- Objective: Stage 3 production-shaped service (PostgreSQL, auth, telemetry, load test)
 - Owner: Phạm Hoàng Hải
 - Branch: main
 - Start date: 2026-07-29
@@ -27,6 +27,8 @@
 - [x] 48 approved test cases in `data/groundedvn_bilingual_v1/cases.test.jsonl` (`2026-07-29T07:22:00Z`)
 - [x] Stage 2A evidence packet `evidence/groundedvn-stage-2a/`
 - [x] Stage 2A gate receipt `docs/gates/stage-2a.yaml`
+- [x] Stage 2B one-time test run (consumption `tc_0351d5783ada49ae`, SUCCEEDED)
+- [x] Stage 2B gate receipt `docs/gates/stage-2b.yaml`
 
 ## Required verification (after human approval)
 
@@ -48,6 +50,10 @@ Note: current `seal-test` stub still expects a human seal workflow update; do no
 | Pipeline freeze | `b266c9a…` | freeze pin | 2026-07-29 |
 | Test cases | 48 approved (rewrite v2) | cases.test.jsonl sha256 `52550050…` | 2026-07-29 |
 | Permitted post-freeze diff | passed | evidence/groundedvn-stage-2a/metrics/permitted-diff.json | 2026-07-29 |
+| Stage 2B A0 structural validity | 1.000 | artifacts/private/evidence/stage-2b/A0/answer-metrics.json | 2026-07-29 |
+| Stage 2B A0 abstention_f1 | 0.000 (below gate 0.800) | known A0 baseline limitation | 2026-07-29 |
+| Stage 2B A0 adversarial_successes | 8 (above gate 0) | known A0 baseline limitation | 2026-07-29 |
+| Stage 2B A0 claim_recall | 0.500 | test split, extractive | 2026-07-29 |
 | First test access | 2026-07-29T07:11:44Z | pack manifest | 2026-07-29 |
 
 ## Notes (2026-07-29 rewrite + R0/Stage1 audit)
@@ -57,9 +63,11 @@ Note: current `seal-test` stub still expects a human seal workflow update; do no
 
 ## Blockers
 
-- Stage 2B requires separate authorization phrase and one-time test run.
+- Stage 3 implementation (PostgreSQL, PDF ingestion, auth, telemetry, load tests).
 
 ## Handoff
 
-- Stage 2A complete: R0+A0 frozen, 48 approved test cases sealed, gate approved.
-- Ready for authorized Stage 2B test scoring only.
+- Stage 2B complete: A0 selected, test consumed once, gate approved.
+- Limitation: A1 disqualified (NumPy 2.x / torch 2.2 compat); FakeGenerator cannot claim a win. A0 retained per protocol.
+- abstention_f1=0.0 and adversarial_successes=8 on test reflect A0 extractive baseline limits; no tuning was done.
+- Ready for Stage 3 with phrase: `GROUNDEDVN STAGE 2B APPROVED. Proceed to Stage 3.`

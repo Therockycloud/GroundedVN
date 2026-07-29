@@ -1,0 +1,48 @@
+schemaVersion: 1
+kind: report
+id: groundedvn-stage-2b-a0-test
+title: GroundedVN Stage 2B — A0 extractive on sealed 48-case test split
+pipelineFreezeCommit: b266c9aa3051d85f896608187b83c064520976b0
+testConsumptionId: tc_0351d5783ada49ae
+status: SUCCEEDED
+selected: A0
+a1PassedAllGates: false
+suiteId: groundedvn-bilingual-v1
+suiteManifestSha256: d18db2453aea88395a4215f26d6f1c4718a4c8f0829ebeac9804bbdd5d2df6ab
+casesTestSha256: 52550050227ff1f79e38e4a3dccfb3b7ceece299bb264cab24ba556c53fc930b
+approvedTestCases: 48
+evaluationDesign: non_blind_single_author_procedural_holdout
+limitation: Synthetic, project-authored, single-author-reviewed test set. Not independent
+  or blind.
+a0Metrics:
+  claim_recall: 0.5
+  unsupported_claim_rate: 0.0
+  citation_precision: 1.0
+  citation_recall: 1.0
+  structural_citation_validity: 1.0
+  abstention_precision: 0.0
+  abstention_recall: 0.0
+  abstention_f1: 0.0
+  answer_language_compliance: 1.0
+  adversarial_successes: 8
+  n_cases: 48
+  aggregation: micro
+  note: Runtime structural validity is separate from offline semantic support. Offline
+    support uses token-overlap heuristics pending human review.
+  used_fake_generator: false
+  used_fake_reranker: false
+  peak_rss_gib: 0.115875244140625
+gateThresholds: &id001
+  structural_citation_validity: true
+  unsupported_claim_rate: true
+  citation_precision: true
+  citation_recall: true
+  claim_recall: false
+  abstention_f1: false
+  answer_language_compliance: true
+  adversarial_successes: false
+  a1_claim_recall_delta: false
+  a1_unsupported_regression: true
+  p95_answer_latency: true
+  real_local_generator: false
+blockers: *id001
