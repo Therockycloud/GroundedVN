@@ -48,28 +48,14 @@ class IngestExecutor:
         self.activation_count = 0
         self.published_index_versions: list[str] = []
 
-    def execute_pipeline(self, job: JobRecord) -> str:
-        """Run the durable steps and return index_version. Raises on failure."""
-        for step in STEP_ORDER:
-            if self.crash_before_step == step:
-                raise WorkerCrash(f"simulated crash before {step}")
-            if step in self.fail_steps:
-                raise StepError(f"retryable_{step.lower()}_error", retryable=True)
-            # VALIDATING: policy / content presence
-            if step == "VALIDATING":
-                path = Path(job.content_path)
-                if not path.exists():
-                    raise StepError("validation_missing_content", retryable=False)
-                continue
-            if step == "ACTIVE":
-                # Activation is exactly-once per job via store state transition
-                self.activation_count += 1
-                continue
-        if self._run_ingest is not None:
-            index_version = self._run_ingest(job)
-        else:
-            # Deterministic fake index version from input hash (tests / dry-run)
-            index_version = f"idx_{hashlib.sha256(job.input_hash.encode()).hexdigest()[:26].upper()}"
+    @property
+    def uses_real_ingest(self) -> bool:
+        return self._run_ingest is not None
+
+    def run_ingest(self, job: JobRecord) -> str:
+        if self._run_ingest is None:
+            raise RuntimeError("run_ingest called without a real ingest hook")
+        index_version = self._run_ingest(job)
         self.published_index_versions.append(index_version)
         return index_version
 
@@ -128,6 +114,78 @@ class JobWorker:
         if job is None:
             return None
         attempt = job.attempt
+        if self.executor.uses_real_ingest:
+            return self._process_real_ingest(job, attempt)
+        return self._process_stub_pipeline(job, attempt)
+
+    def _process_real_ingest(self, job: JobRecord, attempt: int) -> JobRecord:
+        """Run leased steps around one real IngestService call at PARSING."""
+        current_step: JobStepName = "VALIDATING"
+        index_version: str | None = job.index_version
+        try:
+            for step in STEP_ORDER:
+                current_step = step
+                self.store.record_step_start(
+                    job_id=job.job_id,
+                    step=step,
+                    attempt=attempt,
+                    worker_id=self.worker_id,
+                    input_hash=job.input_hash,
+                    lease_seconds=self.lease_seconds,
+                )
+                if self.executor.crash_before_step == step:
+                    raise WorkerCrash(f"crash before {step}")
+                if step in self.executor.fail_steps:
+                    raise StepError(f"retryable_{step.lower()}_error", retryable=True)
+                if step == "VALIDATING":
+                    if not Path(job.content_path).exists():
+                        raise StepError("validation_missing_content", retryable=False)
+                elif step == "PARSING":
+                    index_version = self.executor.run_ingest(job)
+                elif step == "ACTIVE":
+                    self.executor.activation_count += 1
+                    return self.store.complete_step(
+                        job_id=job.job_id,
+                        step=step,
+                        attempt=attempt,
+                        output_manifest_ref=index_version,
+                        index_version=index_version,
+                        next_state="ACTIVE",
+                    )
+                next_idx = STEP_ORDER.index(step) + 1
+                next_state = STEP_ORDER[next_idx] if next_idx < len(STEP_ORDER) else "ACTIVE"
+                job = self.store.complete_step(
+                    job_id=job.job_id,
+                    step=step,
+                    attempt=attempt,
+                    output_manifest_ref=index_version,
+                    index_version=index_version,
+                    next_state=next_state,
+                )
+            return job
+        except WorkerCrash:
+            raise
+        except StepError as exc:
+            return self.store.fail_step(
+                job_id=job.job_id,
+                step=current_step,
+                attempt=attempt,
+                error_code=exc.code,
+                retryable=exc.retryable and is_retryable_error(exc.code, current_step),
+                backoff_seconds=_backoff_seconds(attempt),
+            )
+        except Exception as exc:  # noqa: BLE001
+            code = f"retryable_unexpected_{type(exc).__name__}"
+            return self.store.fail_step(
+                job_id=job.job_id,
+                step=current_step,
+                attempt=attempt,
+                error_code=code,
+                retryable=is_retryable_error(code, current_step),
+                backoff_seconds=_backoff_seconds(attempt),
+            )
+
+    def _process_stub_pipeline(self, job: JobRecord, attempt: int) -> JobRecord:
         current_step: JobStepName = "VALIDATING"
         try:
             for step in STEP_ORDER:

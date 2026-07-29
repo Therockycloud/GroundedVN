@@ -55,7 +55,7 @@ Revoke all tokens for a workspace:
 store.revoke_all_for_workspace("wsp_...")
 ```
 
-## 4. Ingest a PDF document
+## 4. Ingest a PDF document (sync)
 
 ```bash
 curl -X POST http://127.0.0.1:8000/ingest \
@@ -67,6 +67,50 @@ curl -X POST http://127.0.0.1:8000/ingest \
 ```
 
 Limits enforced: 20 MiB, 100 pages, 30s timeout.
+
+## 4b. Async ingest (S4-JOBS)
+
+Requires `jobs.enabled: true` in config (see `configs/production-local.yaml`) and Alembic migration applied on the jobs DSN (same as `DATABASE_URL` in production-local).
+
+**Enqueue (202 Accepted):**
+
+```bash
+curl -X POST "http://127.0.0.1:8000/v1/workspaces/wsp_.../async-ingestions" \
+  -H "Authorization: Bearer <ingest-token>" \
+  -H "Idempotency-Key: unique-key-001" \
+  -F "file=@/path/to/document.md" \
+  -F "language=en" \
+  -F "title=My document"
+```
+
+**Poll job status:**
+
+```bash
+curl "http://127.0.0.1:8000/v1/workspaces/wsp_.../async-ingestions/job_..." \
+  -H "Authorization: Bearer <read-token>"
+```
+
+**Run the worker** (separate process; uses real `IngestService`):
+
+```bash
+export DATABASE_URL=postgresql+psycopg://groundedvn:...@127.0.0.1:5432/groundedvn
+uv run python scripts/job_worker.py --poll 2
+```
+
+One-shot drain:
+
+```bash
+uv run python scripts/job_worker.py --once
+```
+
+**DLQ requeue** (operator, Python REPL):
+
+```python
+from groundedvn.jobs.store import JobStore
+store = JobStore("postgresql+psycopg://...")
+job = store.requeue_dead_letter("job_...")
+print(job.state)
+```
 
 ## 5. Query
 

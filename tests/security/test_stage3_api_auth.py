@@ -84,3 +84,14 @@ def test_revoked_token_denied(tmp_path: Path) -> None:
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 403
+
+
+def test_async_ingest_requires_ingest_scope(tmp_path: Path) -> None:
+    client, tokens = _auth_client(tmp_path)
+    token = tokens.issue(workspace_id=WS, scopes=["query"])
+    resp = client.post(
+        f"/v1/workspaces/{WS}/async-ingestions",
+        files={"file": ("a.md", b"# hi\n", "text/markdown")},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 403

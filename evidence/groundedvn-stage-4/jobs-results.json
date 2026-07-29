@@ -1,0 +1,16 @@
+{
+  "extension": "S4-JOBS",
+  "suite": "tests/recovery/test_jobs.py + tests/integration/test_stage4_async_ingest.py",
+  "results": {
+    "concurrent_duplicate_one_job": "pass",
+    "crash_reclaim_one_activation": "pass",
+    "retry_dead_letter": "pass",
+    "validation_non_retryable": "pass",
+    "operator_dlq_requeue": "pass",
+    "api_async_enqueue_worker_search": "pass",
+    "path_traversal_rejected": "pass",
+    "jobs_disabled_501": "pass"
+  },
+  "full_suite_passed": 112,
+  "disclaimer": "Local reference implementation only."
+}

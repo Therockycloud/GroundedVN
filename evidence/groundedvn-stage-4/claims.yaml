@@ -1,0 +1,25 @@
+claims:
+  - id: s4-jobs-only
+    claim: Only S4-JOBS was triggered and implemented; other S4-* extensions remain not triggered.
+    status: supported
+  - id: s4-async-202
+    claim: POST /async-ingestions returns 202, stages quarantined bytes, and enqueues a durable job without running ingest in the API process.
+    status: supported
+  - id: s4-idempotency
+    claim: Concurrent duplicate ingestion with the same idempotency key yields one logical job.
+    status: supported
+  - id: s4-crash-reclaim
+    claim: Worker crash + lease reclaim completes to ACTIVE with exactly one activation.
+    status: supported
+  - id: s4-dlq
+    claim: Retry exhaustion dead-letters the job and leaves zero ACTIVE jobs for that content.
+    status: supported
+  - id: s4-real-worker
+    claim: scripts/job_worker.py runs real IngestService-backed ingest at the PARSING step.
+    status: supported
+  - id: s4-sync-preserved
+    claim: Synchronous POST /documents remains available unchanged for Stage 3 paths.
+    status: supported
+  - id: s4-no-prod-claim
+    claim: No cloud or production availability claim is made.
+    status: supported

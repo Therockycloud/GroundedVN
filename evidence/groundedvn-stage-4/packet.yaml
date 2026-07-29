@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: groundedvn-stage-4
+title: GroundedVN Stage 4 — S4-JOBS durable async ingest
+project: local/GroundedVN
+ref: pending
+capturedAt: '2026-07-29'
+capturedBy: pham-hoang-hai
+licenseNotes: Code Apache-2.0; evaluation data CC BY 4.0.
+status: approved
+disclaimer: Local reference implementation only. No production availability claim.
+approvalPhrase: GROUNDEDVN STAGE 4 S4-JOBS APPROVED.
+extensions:
+  - S4-JOBS
+artifacts:
+- path: accepted-subject.yaml
+  sha256: 253cff96988f54dd6176c78c49afd92961a44c935840fb19e1e8b20b6ab9f92c
+  purpose: accepted-subject
+- path: claims.yaml
+  sha256: eff5b9f9ae832e8a3dbb4f67e824b7a889f24bb89dc77e563a6dac7757463256
+  purpose: claims
+- path: jobs-results.json
+  sha256: 1642cd52f6ea436ac35d8b6415569ef88fc544fa1dfd03494d1b8694e294cef7
+  purpose: jobs-results
+- path: notes/limitations.md
+  sha256: c44140d941e1bb514bed7970d18c7c97b20fe20d8dbea4dfa741d0966c3eb2d5
+  purpose: limitations
+- path: stage-report.md
+  sha256: 71e855ea75135cd9166e70cc5757159046b8d8d20d90160c7264127f579dc934
+  purpose: stage-report

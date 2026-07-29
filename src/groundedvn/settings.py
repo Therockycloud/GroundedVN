@@ -123,6 +123,13 @@ class RemoteGenerationSettings(BaseModel):
     budget_ledger_path: str = "artifacts/private/budget-ledger.json"
 
 
+class JobsSettings(BaseModel):
+    enabled: bool = False
+    dsn: str | None = None
+    quarantine_dir: Path = Path("data/local/jobs/quarantine")
+    lease_seconds: int = 120
+
+
 class EvaluationSettings(BaseModel):
     suite_id: str = "groundedvn-bilingual-v1-pilot"
     split: str = "dev"
@@ -160,6 +167,7 @@ class BaselineConfig(BaseModel):
     metadata: MetadataSettings = Field(default_factory=MetadataSettings)
     pdf: PdfSettings = Field(default_factory=PdfSettings)
     remote_generation: RemoteGenerationSettings = Field(default_factory=RemoteGenerationSettings)
+    jobs: JobsSettings = Field(default_factory=JobsSettings)
     retrieval_mode: Literal["lexical", "dense", "hybrid"] = "lexical"
     evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
     workspace: WorkspaceSettings = Field(default_factory=WorkspaceSettings)
@@ -179,6 +187,7 @@ class Settings(BaseSettings):
     metadata_backend: str | None = None
     database_url: str | None = None
     auth_required: bool | None = None
+    jobs_enabled: bool | None = None
     allow_non_loopback: bool = False
 
     def load_baseline(self) -> BaselineConfig:
@@ -211,6 +220,8 @@ class Settings(BaseSettings):
         if self.auth_required is not None:
             config.auth.required = self.auth_required
             config.api.auth_required = self.auth_required
+        if self.jobs_enabled is not None:
+            config.jobs.enabled = self.jobs_enabled
         if self.allow_non_loopback:
             # Explicit operator override for TLS-proxy setups
             object.__setattr__(config.api, "fail_on_non_loopback", False)

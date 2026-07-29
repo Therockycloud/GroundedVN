@@ -21,6 +21,9 @@ from groundedvn.application.ingest import IngestService
 from groundedvn.application.query import QueryService
 from groundedvn.domain.errors import GroundedVNError, NotFoundError, ValidationError
 from groundedvn.domain.models import QueryRequest, SearchFilters, SearchRequest, new_ulid
+from groundedvn.jobs.store import JobStore
+from groundedvn.jobs.staging import stage_async_upload
+from groundedvn.jobs.worker import JobWorker
 from groundedvn.retrieval.dense import EmbeddingEncoder, HashingEmbedder
 from groundedvn.retrieval.hybrid import HybridIndexFacade, InMemoryDenseIndex
 from groundedvn.settings import BaselineConfig, Settings, load_config
@@ -72,6 +75,7 @@ class AppState:
     memory_dense: InMemoryDenseIndex
     encoder: EmbeddingEncoder | None
     tokens: LocalTokenStore = field(default_factory=LocalTokenStore)
+    job_store: JobStore | None = None
 
 
 def _is_loopback(host: str) -> bool:
@@ -94,6 +98,20 @@ def _build_metadata(cfg: BaselineConfig) -> Any:
             )
         return PostgresStore(dsn)
     return SqliteStore(cfg.paths.sqlite_path, index_root=cfg.paths.index_root)
+
+
+def _build_job_store(cfg: BaselineConfig) -> JobStore | None:
+    if not cfg.jobs.enabled:
+        return None
+    dsn = cfg.jobs.dsn
+    if not dsn and cfg.metadata.backend == "postgres":
+        dsn = cfg.metadata.database_url or os.environ.get("DATABASE_URL")
+    if not dsn:
+        jobs_path = cfg.paths.data_dir / "jobs.sqlite3"
+        jobs_path.parent.mkdir(parents=True, exist_ok=True)
+        dsn = f"sqlite:///{jobs_path}"
+    cfg.jobs.quarantine_dir.mkdir(parents=True, exist_ok=True)
+    return JobStore(dsn)
 
 
 def build_state(
@@ -173,6 +191,7 @@ def build_state(
         memory_dense=memory_dense,
     )
     delete = DeleteService(metadata=metadata, sources=sources)
+    job_store = _build_job_store(cfg)
     return AppState(
         config=cfg,
         metadata=metadata,
@@ -184,6 +203,7 @@ def build_state(
         memory_dense=memory_dense,
         encoder=resolved_encoder,
         tokens=tokens or LocalTokenStore(),
+        job_store=job_store,
     )
 
 
@@ -198,7 +218,11 @@ _PUBLIC_PATHS = {
 
 
 def _require_scope(path: str, method: str) -> TokenScope:
-    if method == "DELETE" or ("/documents" in path and method == "POST"):
+    if method == "DELETE":
+        return "ingest"
+    if method == "POST" and (
+        "/documents" in path or "/async-ingestions" in path
+    ):
         return "ingest"
     if "/answer" in path or "/search" in path:
         return "query"
@@ -217,8 +241,8 @@ def create_app(
 
     app = FastAPI(
         title="GroundedVN",
-        version="0.3.0",
-        description="Stage 3 production-shaped local RAG API",
+        version="0.4.0",
+        description="Stage 4 S4-JOBS async ingest + production-shaped local RAG API",
     )
     app.state.gv = state
 
@@ -334,9 +358,77 @@ def create_app(
                     "encoder": st.encoder.model_id if st.encoder else None,
                     "metadata_backend": st.config.metadata.backend,
                     "auth_required": st.config.auth.required,
+                    "jobs_enabled": st.config.jobs.enabled,
                 }
             )
         return JSONResponse({"status": "not_ready"}, status_code=503)
+
+    @app.post("/v1/workspaces/{workspace_id}/async-ingestions", status_code=202)
+    async def async_ingest_document(
+        workspace_id: str,
+        file: UploadFile = File(...),
+        language: str = Form("unknown"),
+        title: str | None = Form(None),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+        st: AppState = Depends(get_state),
+    ) -> dict[str, Any]:
+        if workspace_id != st.config.workspace.workspace_id:
+            raise HTTPException(status_code=404, detail="workspace not found")
+        if not st.config.jobs.enabled or st.job_store is None:
+            raise HTTPException(status_code=501, detail="async ingestions are not enabled")
+        content = await file.read()
+        filename = file.filename or "upload.md"
+        try:
+            content_path, key = stage_async_upload(
+                st.config,
+                workspace_id=workspace_id,
+                filename=filename,
+                content=content,
+                language=language,
+                title=title,
+                idempotency_key=idempotency_key,
+            )
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorBody(
+                    code=exc.code.upper(),
+                    message=exc.message,
+                    request_id=new_ulid("req"),
+                ).model_dump(),
+            ) from exc
+        worker = JobWorker(st.job_store, worker_id="api-enqueue")
+        job, created = worker.enqueue(
+            workspace_id=workspace_id,
+            idempotency_key=key,
+            filename=content_path.name,
+            content=content,
+            content_path=str(content_path),
+        )
+        return {
+            "job": job.model_dump(mode="json"),
+            "created": created,
+            "status": "accepted",
+        }
+
+    @app.get("/v1/workspaces/{workspace_id}/async-ingestions/{job_id}")
+    async def get_async_ingestion(
+        workspace_id: str,
+        job_id: str,
+        st: AppState = Depends(get_state),
+    ) -> dict[str, Any]:
+        if workspace_id != st.config.workspace.workspace_id:
+            raise HTTPException(status_code=404, detail="workspace not found")
+        if st.job_store is None:
+            raise HTTPException(status_code=501, detail="async ingestions are not enabled")
+        job = st.job_store.get(job_id)
+        if job is None or job.workspace_id != workspace_id:
+            raise HTTPException(status_code=404, detail="async ingestion job not found")
+        steps = st.job_store.list_steps(job_id)
+        return {
+            "job": job.model_dump(mode="json"),
+            "steps": [s.model_dump(mode="json") for s in steps],
+        }
 
     @app.post("/v1/workspaces/{workspace_id}/documents", status_code=201)
     async def upload_document(

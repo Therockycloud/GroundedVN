@@ -75,6 +75,11 @@ remote_generation:
   monthly_token_limit: 1000000
   budget_ledger_path: artifacts/private/budget-ledger.json
 
+jobs:
+  enabled: true
+  quarantine_dir: data/local/jobs/quarantine
+  lease_seconds: 120
+
 retrieval_mode: lexical
 
 gate:

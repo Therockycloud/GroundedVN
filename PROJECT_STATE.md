@@ -2,39 +2,42 @@
 
 ## Current stage
 
-`STAGE_4_S4_JOBS_CANDIDATE`
+`STAGE_4_COMPLETE`
 
 ## Current milestone
 
 - ID: groundedvn-stage-4-s4-jobs
-- Objective: Durable ingestion jobs (`S4-JOBS` only)
+- Objective: Durable ingestion jobs (`S4-JOBS` only) — API + real worker + gate
 - Owner: Phạm Hoàng Hải
 - Branch: main
 - Blueprint SHA-256: `8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54`
 - Trigger ADR: `docs/adr/0005-stage4-trigger-s4-jobs.md`
-- Approval phrase: `GROUNDEDVN STAGE 4 TRIGGER APPROVED. Implement only: S4-JOBS.`
-- Stage 3 gate: `docs/gates/stage-3.yaml`
+- Gate: `docs/gates/stage-4.yaml`
+- Approval phrase: `GROUNDEDVN STAGE 4 S4-JOBS APPROVED.`
 
 ## Approved Stage 4 extensions
 
-- `S4-JOBS` — in candidate review
+- `S4-JOBS` — complete
 - All other `S4-*` — **not triggered**
 
 ## Evidence
 
-- `artifacts/private/evidence/stage-4/tests.txt` — 5/5 recovery tests passed
-- `artifacts/private/evidence/stage-4/recovery-drill.md` — crash reclaim, 1 activation
-- `artifacts/private/evidence/stage-4/retry-dead-letter-results.json`
-- `artifacts/private/evidence/stage-4/stage-report.md`
-- Full suite: **107 passed**
+- `artifacts/private/evidence/stage-4/` — recovery drill + suite logs (private)
+- `evidence/groundedvn-stage-4/` — public packet
+- Full suite: **112 passed**
+
+## Wired
+
+- `POST /v1/workspaces/{id}/async-ingestions` → 202
+- `GET /v1/workspaces/{id}/async-ingestions/{job_id}`
+- `scripts/job_worker.py` real ingest
+- `configs/production-local.yaml`: `jobs.enabled: true`
 
 ## Blockers
 
-- Human review / Stage 4 gate receipt for `S4-JOBS` only
-- Do not implement other Stage 4 extensions without a new approved ADR
+- None for `S4-JOBS`
+- Other Stage 4 extensions require a new accepted trigger ADR
 
 ## Handoff
 
-Stop for human review. Suggested next phrase after review:
-
-`GROUNDEDVN STAGE 4 S4-JOBS APPROVED.`
+Stage 4 (`S4-JOBS` only) sealed. Next work needs a new ADR naming exact extension IDs.

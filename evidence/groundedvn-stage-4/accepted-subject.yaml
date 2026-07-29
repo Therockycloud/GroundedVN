@@ -1,0 +1,16 @@
+kind: production-local-service
+pipeline: R0+A0
+configPath: configs/production-local.yaml
+metadataBackend: postgres
+auth: local-token-256bit-hash-only
+extensions:
+  - S4-JOBS
+asyncIngest:
+  post: /v1/workspaces/{workspace_id}/async-ingestions
+  get: /v1/workspaces/{workspace_id}/async-ingestions/{job_id}
+  worker: scripts/job_worker.py
+  realIngest: true
+jobs:
+  enabled: true
+  leaseSeconds: 120
+disclaimer: Local reference implementation only. No production availability claim.
