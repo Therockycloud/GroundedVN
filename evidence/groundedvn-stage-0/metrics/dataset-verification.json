@@ -1,0 +1,34 @@
+{
+  "suite_id": "groundedvn-bilingual-v1-pilot",
+  "passed": true,
+  "failures": [],
+  "document_count": 12,
+  "case_count": 36,
+  "approved_count": 36,
+  "pending_count": 0,
+  "rejected_count": 0,
+  "case_type_counts": {
+    "vi_to_vi": 6,
+    "en_to_en": 6,
+    "vi_to_en": 6,
+    "en_to_vi": 6,
+    "unanswerable": 6,
+    "adversarial": 6
+  },
+  "file_checks": [
+    {
+      "path": "documents.jsonl",
+      "expected_sha256": "5d98b06c6a4083a86a8ff46ab34567b6257e3f418ea587909c370dd728047e87",
+      "observed_sha256": "5d98b06c6a4083a86a8ff46ab34567b6257e3f418ea587909c370dd728047e87",
+      "rows": 12
+    },
+    {
+      "path": "cases.dev.jsonl",
+      "expected_sha256": "2a7f3bfed184e93deac1beecf8254d2880bc411591973b1158a260bf71fa1eae",
+      "observed_sha256": "2a7f3bfed184e93deac1beecf8254d2880bc411591973b1158a260bf71fa1eae",
+      "rows": 36
+    }
+  ],
+  "scored_case_count": 36,
+  "pending_excluded_from_scoring": true
+}

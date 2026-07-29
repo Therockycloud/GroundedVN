@@ -1,0 +1,44 @@
+{
+  "k": 10,
+  "macro_ndcg@10": 0.7159093079233166,
+  "per_case_type": {
+    "vi_to_vi": {
+      "ndcg@10": 1.0,
+      "mrr@10": 1.0,
+      "recall@10": 1.0,
+      "hitrate@10": 1.0,
+      "n": 6.0
+    },
+    "en_to_en": {
+      "ndcg@10": 0.9384882922619097,
+      "mrr@10": 0.9166666666666666,
+      "recall@10": 1.0,
+      "hitrate@10": 1.0,
+      "n": 6.0
+    },
+    "vi_to_en": {
+      "ndcg@10": 0.39355885269113106,
+      "mrr@10": 0.3055555555555555,
+      "recall@10": 0.6666666666666666,
+      "hitrate@10": 0.6666666666666666,
+      "n": 6.0
+    },
+    "en_to_vi": {
+      "ndcg@10": 0.5315900867402259,
+      "mrr@10": 0.44047619047619047,
+      "recall@10": 0.8333333333333334,
+      "hitrate@10": 0.8333333333333334,
+      "n": 6.0
+    }
+  },
+  "ranking_case_types": [
+    "en_to_en",
+    "en_to_vi",
+    "vi_to_en",
+    "vi_to_vi"
+  ],
+  "scored_rows": 24,
+  "pending_excluded_count": 0,
+  "approved_scored_count": 36,
+  "note": "Pending/rejected rows are excluded from scoring. Stage 0 AI drafts remain review_status=pending until human approval."
+}

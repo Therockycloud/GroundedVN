@@ -1,0 +1,42 @@
+schemaVersion: 1
+receiptId: groundedvn-stage-0
+sequence: 0
+project: groundedvn
+stage: '0'
+status: pending
+previousReceipt:
+  path: null
+  sha256: null
+blueprint:
+  path: docs/blueprints/groundedvn-blueprint.md
+  sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
+projectState:
+  path: PROJECT_STATE.md
+  sha256: b3767634dc64cfd6d8a20ef60a78e38b4d1ca554b91bec3ed5722cf820d1d725
+source:
+  commit: d87821b1c8bd74f689cfe16c418ba1f527d02afa
+  cleanWorktreeVerified: true
+  dependencyLockSha256: 080c5bbd1af02e7768b126bdafdd97c874f462e395809acf097c26557f847e1e
+  allowedPostSourcePaths:
+  - evidence/**
+  - docs/gates/**
+  - PROJECT_STATE.md
+evidence:
+  packetPath: evidence/groundedvn-stage-0/packet.yaml
+  packetSha256: 880da2dfc962335371783beccd339d04a286eeba9d832ebd4e659934b9651aaa
+  rawRunManifestPath: evidence/groundedvn-stage-0/metrics/run-manifest.yaml
+  rawRunManifestSha256: 68dd2cc0fa1acb2d62eb53fe0aeb0629edecf16e132a16148aa7b4f26b1bff59
+accepted:
+  kind: report
+  configPath: configs/baseline.yaml
+  configSha256: 4353070504e56fca585592992d4dc8346ef527abd99ffca4638bca3f135a8680
+  artifactOrPublisherPath: evidence/groundedvn-stage-0/accepted-subject.yaml
+  artifactOrPublisherSha256: 8babca7e2da632ff6c4e06ec0745c0d1079d00cbe553a0ca2465ef54cd989c58
+approval:
+  actor: ''
+  approvedAt: null
+  phrase: ''
+nextAllowedStage: null
+notes: Pending human approval. Suite hashes pinned in accepted-subject.yaml. R0 macro
+  nDCG@10=0.7159093079233166 on 24 directional approved cases; MIRACL pooled-rerank
+  diagnostic_unavailable and non-blocking.

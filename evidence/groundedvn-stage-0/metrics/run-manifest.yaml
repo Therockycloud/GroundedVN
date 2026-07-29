@@ -1,0 +1,95 @@
+schemaVersion: 1
+evaluationRunId: evr_01KYP5SKH2H8ZA7Y3GCM9KR1PS
+stage: '0'
+source:
+  commit: d87821b1c8bd74f689cfe16c418ba1f527d02afa
+  cleanWorktreeVerified: true
+commands:
+- command: uv sync --frozen
+  exitCode: 0
+- command: uv run ruff check .
+  exitCode: 0
+- command: uv run ruff format --check .
+  exitCode: 0
+- command: uv run mypy src evaluation
+  exitCode: 0
+- command: uv run pytest tests/unit tests/contract tests/evaluation -q
+  exitCode: 0
+  result: 24 passed
+- command: uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1-pilot
+  exitCode: 0
+- command: uv run python scripts/prepare_miracl_en.py --mode pooled-rerank
+  exitCode: 0
+  result: diagnostic_unavailable
+- command: uv run python scripts/benchmark.py --config configs/baseline.yaml
+  exitCode: 0
+configuration:
+  path: configs/baseline.yaml
+  sha256: 4353070504e56fca585592992d4dc8346ef527abd99ffca4638bca3f135a8680
+dependencyLockSha256: 080c5bbd1af02e7768b126bdafdd97c874f462e395809acf097c26557f847e1e
+inputs:
+  suiteId: groundedvn-bilingual-v1-pilot
+  split: dev
+  suiteManifestSha256: 2899ed29ca361f0049e0653ed00474bab5e6ffd7a47ecfae6c670ce53f596d29
+  documentsSha256: 5d98b06c6a4083a86a8ff46ab34567b6257e3f418ea587909c370dd728047e87
+  casesDevSha256: 2a7f3bfed184e93deac1beecf8254d2880bc411591973b1158a260bf71fa1eae
+  approvedDevCases: 36
+  pendingDevCases: 0
+timestamps:
+  startedAt: '2026-07-29T05:33:09Z'
+  finishedAt: '2026-07-29T05:33:11Z'
+status: passed
+randomSeed: null
+nonDeterminismNote: BM25 ranking is deterministic for fixed analyzer/corpus; ULID
+  run IDs are unique per execution.
+environment:
+  os: darwin
+  python: 3.12.13
+  uvPython: /opt/homebrew/Caskroom/miniforge/base/bin/python
+  packageManager: uv
+outputs:
+- path: evidence/groundedvn-stage-0/metrics/metrics.json
+  sha256: f553d63b3c44589ee92fce8593fc13c957203f280554d39f2452806533f0469b
+  unit: json-metrics
+  slice: dev-approved-ranking
+- path: evidence/groundedvn-stage-0/metrics/dataset-verification.json
+  sha256: 0fe72dd03515aa27769398c093a03ffcd7d6e23f930dad8259b2b662183ca774
+  unit: json-report
+  slice: pilot-pack
+- path: evidence/groundedvn-stage-0/metrics/miracl-diagnostic.json
+  sha256: 51992c0631b19f757f67e986938de2a40ab9a8112973fb937032b20a58a00ef0
+  unit: json-report
+  slice: miracl-en-pooled-rerank-v1-non-blocking
+metrics:
+  macro_ndcg@10: 0.7159093079233166
+  per_case_type:
+    vi_to_vi:
+      ndcg@10: 1.0
+      mrr@10: 1.0
+      recall@10: 1.0
+      hitrate@10: 1.0
+      n: 6.0
+    en_to_en:
+      ndcg@10: 0.9384882922619097
+      mrr@10: 0.9166666666666666
+      recall@10: 1.0
+      hitrate@10: 1.0
+      n: 6.0
+    vi_to_en:
+      ndcg@10: 0.39355885269113106
+      mrr@10: 0.3055555555555555
+      recall@10: 0.6666666666666666
+      hitrate@10: 0.6666666666666666
+      n: 6.0
+    en_to_vi:
+      ndcg@10: 0.5315900867402259
+      mrr@10: 0.44047619047619047
+      recall@10: 0.8333333333333334
+      hitrate@10: 0.8333333333333334
+      n: 6.0
+  scored_rows: 24
+  approved_scored_count: 36
+exclusions:
+  miracl: diagnostic_unavailable; non-blocking; no Recall@100
+  testSplit: denied
+failures: []

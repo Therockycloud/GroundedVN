@@ -1,0 +1,27 @@
+{
+  "evaluation_run_id": "evr_01KYP5SKH2H8ZA7Y3GCM9KR1PS",
+  "suite_id": "groundedvn-bilingual-v1-pilot",
+  "suite_sha256": "2899ed29ca361f0049e0653ed00474bab5e6ffd7a47ecfae6c670ce53f596d29",
+  "split": "dev",
+  "pipeline_config_sha256": "4353070504e56fca585592992d4dc8346ef527abd99ffca4638bca3f135a8680",
+  "model_revisions": {
+    "sparse": "groundedvn-bm25-v1"
+  },
+  "index_version": "idx_01KYP5SKR3MXM9AKAMCM75FNPY",
+  "hardware_profile": {
+    "platform": "macOS-15.7.7-arm64-arm-64bit",
+    "python": "3.12.13",
+    "machine": "arm64"
+  },
+  "started_at": "2026-07-29T05:33:11.074996Z",
+  "finished_at": "2026-07-29T05:33:11.338163Z",
+  "random_seed": 20260728,
+  "prediction_ref": "artifacts/private/evidence/stage-0-clean/predictions.jsonl",
+  "metrics_ref": "artifacts/private/evidence/stage-0-clean/metrics.json",
+  "status": "passed",
+  "source_commit_sha": "d87821b1c8bd74f689cfe16c418ba1f527d02afa",
+  "dirty_patch_sha256": null,
+  "test_consumption_id": null,
+  "scored_case_count": 36,
+  "pending_excluded_count": 0
+}

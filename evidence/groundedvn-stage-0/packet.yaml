@@ -1,0 +1,54 @@
+schemaVersion: 1
+id: groundedvn-stage-0
+title: GroundedVN Stage 0 — evaluation-first lexical baseline
+project: local/GroundedVN
+ref: d87821b1c8bd74f689cfe16c418ba1f527d02afa
+capturedAt: '2026-07-29'
+capturedBy: pham-hoang-hai
+licenseNotes: Code Apache-2.0; project-authored evaluation data CC BY 4.0; third-party
+  corpora retain original terms and are not bundled.
+commands:
+- command: uv sync --frozen
+  purpose: reproducible install
+- command: uv run ruff check .
+  purpose: lint
+- command: uv run ruff format --check .
+  purpose: format
+- command: uv run mypy src evaluation
+  purpose: types
+- command: uv run pytest tests/unit tests/contract tests/evaluation -q
+  purpose: tests
+- command: uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1-pilot
+  purpose: dataset integrity
+- command: uv run python scripts/prepare_miracl_en.py --mode pooled-rerank
+  purpose: optional non-blocking diagnostic
+- command: uv run python scripts/benchmark.py --config configs/baseline.yaml
+  purpose: R0 evaluation
+artifacts:
+- path: claims.yaml
+  sha256: a0711144354ca17580d1fcd721e89e563e798b18a93183f32e2f5f434e0d9e76
+  purpose: claim-ledger-integrity
+- path: accepted-subject.yaml
+  sha256: 8babca7e2da632ff6c4e06ec0745c0d1079d00cbe553a0ca2465ef54cd989c58
+  purpose: accepted-subject-manifest
+- path: metrics/run-manifest.yaml
+  sha256: 68dd2cc0fa1acb2d62eb53fe0aeb0629edecf16e132a16148aa7b4f26b1bff59
+  purpose: reviewed-run-manifest
+- path: metrics/metrics.json
+  sha256: f553d63b3c44589ee92fce8593fc13c957203f280554d39f2452806533f0469b
+  purpose: retrieval-metrics
+- path: metrics/dataset-verification.json
+  sha256: 0fe72dd03515aa27769398c093a03ffcd7d6e23f930dad8259b2b662183ca774
+  purpose: dataset-verification
+- path: metrics/miracl-diagnostic.json
+  sha256: 51992c0631b19f757f67e986938de2a40ab9a8112973fb937032b20a58a00ef0
+  purpose: non-blocking-miracl-diagnostic
+- path: metrics/evaluation-summary.json
+  sha256: e86136e1a1732868f4da75950cbbc88becb652e7a7a12e078213c7307ae88ba2
+  purpose: evaluation-summary
+- path: metrics/failures.jsonl
+  sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  purpose: failure-log
+- path: notes/limitations.md
+  sha256: 72e7a9ae82b55e1e634883016d3bacb2b6aff52fd15fadc0fadab0b1c1541cb2
+  purpose: limitations

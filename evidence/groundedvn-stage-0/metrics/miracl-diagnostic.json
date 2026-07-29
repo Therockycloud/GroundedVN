@@ -1,0 +1,23 @@
+{
+  "suite_id": "miracl-en-pooled-rerank-v1",
+  "status": "diagnostic_unavailable",
+  "mode": "pooled-rerank",
+  "blocking": false,
+  "reason": "Pinned official MIRACL-en run/corpus is not present locally; Stage 0 forbids unapproved large downloads.",
+  "labels": [
+    "candidate-pool-conditioned reranking",
+    "non-blocking",
+    "not comparable to official full-corpus MIRACL retrieval scores"
+  ],
+  "metrics_allowed": [
+    "ndcg@10",
+    "mrr@10"
+  ],
+  "metrics_forbidden": [
+    "recall@100"
+  ],
+  "query_selection": {
+    "method": "sha256(miracl-en-pooled-rerank-v1\\0 + query_id) sort, first 200",
+    "count": 200
+  }
+}

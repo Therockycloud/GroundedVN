@@ -1,0 +1,31 @@
+schemaVersion: 1
+kind: report
+id: groundedvn-stage-0-r0-lexical-baseline
+title: GroundedVN Stage 0 R0 lexical baseline
+sourceCommit: d87821b1c8bd74f689cfe16c418ba1f527d02afa
+pipelineId: R0
+pipelineVersion: groundedvn-lexical-r0-v1
+configPath: configs/baseline.yaml
+configSha256: 4353070504e56fca585592992d4dc8346ef527abd99ffca4638bca3f135a8680
+suiteId: groundedvn-bilingual-v1-pilot
+suiteManifestSha256: 2899ed29ca361f0049e0653ed00474bab5e6ffd7a47ecfae6c670ce53f596d29
+documentsSha256: 5d98b06c6a4083a86a8ff46ab34567b6257e3f418ea587909c370dd728047e87
+casesDevSha256: 2a7f3bfed184e93deac1beecf8254d2880bc411591973b1158a260bf71fa1eae
+evaluationRunId: evr_01KYP5SKH2H8ZA7Y3GCM9KR1PS
+split: dev
+compatibility:
+  python: '3.12'
+  analyzerId: groundedvn-bm25-v1
+  chunkerVersion: groundedvn-chunker-v1
+primaryMetric:
+  name: macro_ndcg@10
+  value: 0.7159093079233166
+  unit: score
+  aggregation: macro mean over vi_to_vi, en_to_en, vi_to_en, en_to_vi
+  scoredRows: 24
+  approvedCases: 36
+creationCommand: uv run python scripts/benchmark.py --config configs/baseline.yaml
+artifactHashes:
+  metrics/metrics.json: f553d63b3c44589ee92fce8593fc13c957203f280554d39f2452806533f0469b
+  metrics/dataset-verification.json: 0fe72dd03515aa27769398c093a03ffcd7d6e23f930dad8259b2b662183ca774
+  metrics/miracl-diagnostic.json: 51992c0631b19f757f67e986938de2a40ab9a8112973fb937032b20a58a00ef0
