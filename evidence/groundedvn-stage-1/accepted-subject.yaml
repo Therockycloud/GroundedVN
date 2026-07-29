@@ -1,0 +1,40 @@
+schemaVersion: 1
+kind: report
+id: groundedvn-stage-1-r0-selection
+title: GroundedVN Stage 1 selected retriever R0
+sourceCommit: dbb893002404817ec9117d024b7d35d6087e159a
+pipelineId: R0
+pipelineVersion: groundedvn-lexical-r0-v1
+configPath: configs/baseline.yaml
+configSha256: 4353070504e56fca585592992d4dc8346ef527abd99ffca4638bca3f135a8680
+experimentConfigPath: configs/experiments/stage-1-retrieval.yaml
+experimentConfigSha256: b54bafe2a460aebec05815d558aa9213345edb6c1a1d1abca7f82490ed34ec8d
+suiteId: groundedvn-bilingual-v1-dev
+suiteManifestSha256: fad52c9a3ce1963bcdb134946546a0117b4f3d2492afdd3900f567cb811a9bf3
+documentsSha256: 9529a564dec0273e75897bb1996472cd079b085f928fa80390cd2cf015f7e2f8
+casesDevSha256: 902698bd2f559cf0176beb4069b836d5c1ca8cc936b3d3d8c497d9501de620ac
+evaluationRunId: evr_01KYP7VY53TS54824K6YYDCNNY
+split: dev
+selected:
+  selected: R0
+  mode: lexical
+  rollback_to: R0
+  approved_scored_count: 72
+  stage1_72_approved_gate: true
+compatibility:
+  python: '3.12'
+  analyzerId: groundedvn-bm25-v1
+  chunkerVersion: groundedvn-chunker-v1
+  qdrant: 1.13.2-loopback
+primaryMetric:
+  name: macro_ndcg@10
+  value: 0.7396945233227448
+  unit: score
+  aggregation: macro mean over vi_to_vi, en_to_en, vi_to_en, en_to_vi
+  scoredRows: 48
+  approvedCases: 72
+creationCommand: uv run python scripts/benchmark.py --config configs/experiments/stage-1-retrieval.yaml
+  --split dev
+negativeResults:
+  R1: failed direction regression and relative latency gate
+  R2: failed relative latency gate

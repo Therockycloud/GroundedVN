@@ -1,0 +1,185 @@
+{
+  "R0": {
+    "metrics": {
+      "k": 10,
+      "macro_ndcg@10": 0.7396945233227448,
+      "per_case_type": {
+        "vi_to_vi": {
+          "ndcg@10": 1.0,
+          "mrr@10": 1.0,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        },
+        "en_to_en": {
+          "ndcg@10": 0.9692441461309548,
+          "mrr@10": 0.9583333333333334,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        },
+        "vi_to_en": {
+          "ndcg@10": 0.45769023914318696,
+          "mrr@10": 0.3888888888888889,
+          "recall@10": 0.6666666666666666,
+          "hitrate@10": 0.6666666666666666,
+          "n": 12.0
+        },
+        "en_to_vi": {
+          "ndcg@10": 0.5318437080168373,
+          "mrr@10": 0.4412037037037037,
+          "recall@10": 0.8333333333333334,
+          "hitrate@10": 0.8333333333333334,
+          "n": 12.0
+        }
+      },
+      "ranking_case_types": [
+        "en_to_en",
+        "en_to_vi",
+        "vi_to_en",
+        "vi_to_vi"
+      ],
+      "scored_rows": 48,
+      "evidence_span_recall@10": 0.875,
+      "pending_excluded_count": 0,
+      "approved_scored_count": 72,
+      "latency_ms": {
+        "p50": 0.6795830558985472,
+        "p95": 0.9864579187706113,
+        "p99": 1.0691669303923845,
+        "n": 72
+      },
+      "build_time_ms": 492.14808305259794,
+      "peak_rss_gib": 0.1069488525390625,
+      "retrieval_mode": "lexical",
+      "encoder": null,
+      "used_hashing_embedder_fallback": false,
+      "note": "Pending/rejected rows are excluded from scoring. Only review_status=approved rows are scored."
+    },
+    "scored_case_count": 72,
+    "used_hashing_embedder_fallback": false,
+    "evaluation_run_id": "evr_01KYP7VY53TS54824K6YYDCNNY"
+  },
+  "R1": {
+    "metrics": {
+      "k": 10,
+      "macro_ndcg@10": 0.9261332410908172,
+      "per_case_type": {
+        "vi_to_vi": {
+          "ndcg@10": 0.9583333333333334,
+          "mrr@10": 0.9444444444444445,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        },
+        "en_to_en": {
+          "ndcg@10": 0.9384882922619097,
+          "mrr@10": 0.9166666666666666,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        },
+        "vi_to_en": {
+          "ndcg@10": 0.8692230465061161,
+          "mrr@10": 0.8263888888888888,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        },
+        "en_to_vi": {
+          "ndcg@10": 0.9384882922619097,
+          "mrr@10": 0.9166666666666666,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        }
+      },
+      "ranking_case_types": [
+        "en_to_en",
+        "en_to_vi",
+        "vi_to_en",
+        "vi_to_vi"
+      ],
+      "scored_rows": 48,
+      "evidence_span_recall@10": 1.0,
+      "pending_excluded_count": 0,
+      "approved_scored_count": 72,
+      "latency_ms": {
+        "p50": 13.915208983235061,
+        "p95": 24.684124975465238,
+        "p99": 25.28516692109406,
+        "n": 72
+      },
+      "build_time_ms": 1684.666374931112,
+      "peak_rss_gib": 1.170623779296875,
+      "retrieval_mode": "dense",
+      "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "used_hashing_embedder_fallback": false,
+      "note": "Pending/rejected rows are excluded from scoring. Only review_status=approved rows are scored."
+    },
+    "scored_case_count": 72,
+    "used_hashing_embedder_fallback": false,
+    "evaluation_run_id": "evr_01KYP7VYS1T6TPD645DAYBREQ3"
+  },
+  "R2": {
+    "metrics": {
+      "k": 10,
+      "macro_ndcg@10": 0.855153029318841,
+      "per_case_type": {
+        "vi_to_vi": {
+          "ndcg@10": 1.0,
+          "mrr@10": 1.0,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        },
+        "en_to_en": {
+          "ndcg@10": 1.0,
+          "mrr@10": 1.0,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        },
+        "vi_to_en": {
+          "ndcg@10": 0.6664432469848324,
+          "mrr@10": 0.5881944444444445,
+          "recall@10": 0.9166666666666666,
+          "hitrate@10": 0.9166666666666666,
+          "n": 12.0
+        },
+        "en_to_vi": {
+          "ndcg@10": 0.7541688702905313,
+          "mrr@10": 0.6759259259259259,
+          "recall@10": 1.0,
+          "hitrate@10": 1.0,
+          "n": 12.0
+        }
+      },
+      "ranking_case_types": [
+        "en_to_en",
+        "en_to_vi",
+        "vi_to_en",
+        "vi_to_vi"
+      ],
+      "scored_rows": 48,
+      "evidence_span_recall@10": 0.9791666666666666,
+      "pending_excluded_count": 0,
+      "approved_scored_count": 72,
+      "latency_ms": {
+        "p50": 14.04104195535183,
+        "p95": 17.035959055647254,
+        "p99": 17.294541001319885,
+        "n": 72
+      },
+      "build_time_ms": 1209.637499996461,
+      "peak_rss_gib": 1.6369476318359375,
+      "retrieval_mode": "hybrid",
+      "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "used_hashing_embedder_fallback": false,
+      "note": "Pending/rejected rows are excluded from scoring. Only review_status=approved rows are scored."
+    },
+    "scored_case_count": 72,
+    "used_hashing_embedder_fallback": false,
+    "evaluation_run_id": "evr_01KYP7W91ZFBRGJWE6JWVSNDJ7"
+  }
+}

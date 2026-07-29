@@ -1,0 +1,68 @@
+schemaVersion: 1
+evaluationRunId: evr_01KYP7VY53TS54824K6YYDCNNY
+stage: '1'
+source:
+  commit: dbb893002404817ec9117d024b7d35d6087e159a
+  cleanWorktreeVerified: true
+commands:
+- command: docker compose up -d qdrant
+  exitCode: 0
+- command: uv run pytest tests/unit tests/contract tests/integration tests/evaluation
+    -q
+  exitCode: 0
+  result: 36 passed
+- command: uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1-dev
+  exitCode: 0
+- command: uv run python scripts/benchmark.py --config configs/experiments/stage-1-retrieval.yaml
+    --split dev
+  exitCode: 0
+- command: create_app().openapi() export
+  exitCode: 0
+configuration:
+  path: configs/experiments/stage-1-retrieval.yaml
+  sha256: b54bafe2a460aebec05815d558aa9213345edb6c1a1d1abca7f82490ed34ec8d
+dependencyLockSha256: c044a42beaf8e127523ad575e386e430939a083ba434a8d1916a2d735d7f3016
+inputs:
+  suiteId: groundedvn-bilingual-v1-dev
+  split: dev
+  suiteManifestSha256: fad52c9a3ce1963bcdb134946546a0117b4f3d2492afdd3900f567cb811a9bf3
+  documentsSha256: 9529a564dec0273e75897bb1996472cd079b085f928fa80390cd2cf015f7e2f8
+  casesDevSha256: 902698bd2f559cf0176beb4069b836d5c1ca8cc936b3d3d8c497d9501de620ac
+  approvedDevCases: 72
+  pendingDevCases: 0
+timestamps:
+  startedAt: '2026-07-29T06:08:04Z'
+  finishedAt: '2026-07-29T06:08:40Z'
+status: passed
+randomSeed: 20260728
+environment:
+  os: darwin
+  python: 3.12.13
+  uvPython: /opt/homebrew/Caskroom/miniforge/base/bin/python
+  qdrant: 1.13.2
+outputs:
+- path: evidence/groundedvn-stage-1/metrics/candidate-results.json
+  sha256: 9e6b628c57babbf8cdf7c4c77a8a45d236603346fdd806fd428acacc86c0bad5
+  unit: json-metrics
+  slice: R0-R1-R2
+- path: evidence/groundedvn-stage-1/metrics/bootstrap.json
+  sha256: b4f3d49ef9b93e3565ae2606c98011be2262603eec525ae58d6516175df83bfe
+  unit: json-bootstrap
+  slice: dev-approved
+- path: evidence/groundedvn-stage-1/metrics/selected-config.yaml
+  sha256: c76fa8d38d55f533ec38952ad07a0daa1c4d05cb7b8a8b5e4d6ee7c5a32ba67c
+  unit: yaml-selection
+  slice: gate
+- path: evidence/groundedvn-stage-1/metrics/openapi.json
+  sha256: 75707063cd026bc26e695d6e1fa4f1172523e94596e65478a8f7d4134686e30a
+  unit: openapi
+  slice: api
+metrics:
+  selected: R0
+  macro_ndcg@10: 0.7396945233227448
+  evidence_span_recall@10: 0.875
+  approved_scored_count: 72
+exclusions:
+  testSplit: denied
+  miracl: non-blocking / not used for selection
+failures: []

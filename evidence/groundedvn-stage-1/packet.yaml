@@ -1,0 +1,57 @@
+schemaVersion: 1
+id: groundedvn-stage-1
+title: GroundedVN Stage 1 — dense/hybrid comparison with R0 selection
+project: local/GroundedVN
+ref: dbb893002404817ec9117d024b7d35d6087e159a
+capturedAt: '2026-07-29'
+capturedBy: pham-hoang-hai
+licenseNotes: Code Apache-2.0; project-authored evaluation data CC BY 4.0.
+commands:
+- command: docker compose up -d qdrant
+  purpose: local Qdrant
+- command: uv run pytest tests/unit tests/contract tests/integration tests/evaluation
+    -q
+  purpose: tests
+- command: uv run python scripts/benchmark.py --config configs/experiments/stage-1-retrieval.yaml
+    --split dev
+  purpose: R0/R1/R2 selection
+artifacts:
+- path: claims.yaml
+  sha256: 4c7609d45f078ea44cbcf210507e15a4ad4034ef4a544c9ec14ac7c729450fe7
+  purpose: claim-ledger-integrity
+- path: accepted-subject.yaml
+  sha256: 0ffc9b8e71ccf053c5be922afbb405655497345b7127c6aa8c3156dd36bb77e0
+  purpose: accepted-subject-manifest
+- path: metrics/run-manifest.yaml
+  sha256: 35c6627c76cd455bb82f607298dbf29376385f4527498ece493b611bffcb6e8f
+  purpose: reviewed-run-manifest
+- path: metrics/candidate-results.json
+  sha256: 9e6b628c57babbf8cdf7c4c77a8a45d236603346fdd806fd428acacc86c0bad5
+  purpose: r0-r1-r2-metrics
+- path: metrics/bootstrap.json
+  sha256: b4f3d49ef9b93e3565ae2606c98011be2262603eec525ae58d6516175df83bfe
+  purpose: bootstrap-ci
+- path: metrics/latency-profile.json
+  sha256: 3344aeaabc80814105d0539f46323a94970d9bc793679b41d977b05dc4f5679e
+  purpose: latency-profile
+- path: metrics/selected-config.yaml
+  sha256: c76fa8d38d55f533ec38952ad07a0daa1c4d05cb7b8a8b5e4d6ee7c5a32ba67c
+  purpose: selection
+- path: metrics/dataset-verification.json
+  sha256: 3ed22008a3ba3e1371e95464198eeb29d7bc79f657dac34c0ae2aab639f19c18
+  purpose: dataset-verification
+- path: metrics/experiment-registration.yaml
+  sha256: b54bafe2a460aebec05815d558aa9213345edb6c1a1d1abca7f82490ed34ec8d
+  purpose: pre-registered-gate
+- path: metrics/compose-health.txt
+  sha256: df0665f9bcece52dc691441a9d3a013afe7086670d8839eedcd35ce30909e35f
+  purpose: qdrant-health
+- path: metrics/openapi.json
+  sha256: 75707063cd026bc26e695d6e1fa4f1172523e94596e65478a8f7d4134686e30a
+  purpose: api-contract
+- path: metrics/tests.txt
+  sha256: 5f21a47cbfb54873eb872375a03d424e61d4aed4992533c1ffc23d4aa7ab0b51
+  purpose: pytest-summary
+- path: notes/limitations.md
+  sha256: 5ebec68a47051cb4e1f227f736b864f33f91dad453c493c75fabe0dd09f75a68
+  purpose: limitations

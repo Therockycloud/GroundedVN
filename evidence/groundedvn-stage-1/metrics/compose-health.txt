@@ -1,0 +1,1 @@
+{"title":"qdrant - vector search engine","version":"1.13.2","commit":"80bfc03aa0daef98709cd0c95fdf90f62c4f83d5"}

@@ -1,0 +1,39 @@
+schemaVersion: 1
+claims:
+- id: gvn-s1-72-approved
+  claim: On groundedvn-bilingual-v1-dev (24 documents, 72 approved single-author-reviewed
+    dev cases), Stage 1 verified pack hashes and scored only approved rows.
+  status: verified
+  source:
+    repository: local/GroundedVN
+    ref: dbb893002404817ec9117d024b7d35d6087e159a
+    path: evidence/groundedvn-stage-1/metrics/dataset-verification.json
+    command: uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1-dev
+  verifiedAt: '2026-07-29'
+  notes: review_independence=single_author; reviewer_id=pham-hoang-hai
+- id: gvn-s1-r0-selected
+  claim: On groundedvn-bilingual-v1-dev ranking slice (48 directional approved cases),
+    registered R0/R1/R2 comparison selected R0 with macro nDCG@10 = 0.7396945233227448;
+    R1/R2 failed the pre-registered promotion gate.
+  status: verified
+  source:
+    repository: local/GroundedVN
+    ref: dbb893002404817ec9117d024b7d35d6087e159a
+    path: evidence/groundedvn-stage-1/metrics/candidate-results.json
+    command: uv run python scripts/benchmark.py --config configs/experiments/stage-1-retrieval.yaml
+      --split dev
+  verifiedAt: '2026-07-29'
+  notes: See ADR 0002 and bootstrap.json; relative latency gate binds because R0 p95
+    is sub-millisecond.
+- id: gvn-s1-qdrant-loopback
+  claim: Qdrant 1.13.2 was started via Docker Compose on loopback and Stage 1 unit/contract/integration/evaluation
+    tests passed (36).
+  status: verified
+  source:
+    repository: local/GroundedVN
+    ref: dbb893002404817ec9117d024b7d35d6087e159a
+    path: evidence/groundedvn-stage-1/metrics/compose-health.txt
+    command: docker compose up -d qdrant && uv run pytest tests/unit tests/contract
+      tests/integration tests/evaluation -q
+  verifiedAt: '2026-07-29'
+  notes: CORS deny-by-default and workspace isolation covered by tests.

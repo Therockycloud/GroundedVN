@@ -1,0 +1,61 @@
+# Pre-registered Stage 1 R0/R1/R2 experiment — register BEFORE seeing results.
+experiment_id: stage-1-retrieval
+suite_id: groundedvn-bilingual-v1-dev
+split: dev
+deny_test_split: true
+score_only_approved: true
+random_seed: 20260728
+
+gate:
+  primary: macro_ndcg@10
+  directions: [vi_to_vi, en_to_en, vi_to_en, en_to_vi]
+  bootstrap_resamples: 10000
+  bootstrap_seed: 20260728
+  bootstrap_method: paired_direction_stratified
+  minimum_absolute_delta: 0.020
+  ci_lower_bound_gt: 0.0
+  max_direction_ndcg_regression: 0.030
+  max_evidence_span_recall_at_10_regression: 0.020
+  candidate_p95_latency_rule: min(2.0s, 1.5x_incumbent_p95)
+  candidate_peak_rss_gib: 8.0
+  candidate_incremental_rss_gib: 2.0
+  missing_case_policy: candidate_failure_equals_zero
+  tie_policy: keep_simpler_incumbent
+  miracl_pooled_may_promote_or_block: false
+
+incumbent: R0
+candidates:
+  - id: R0
+    description: BM25/sparse only (Stage 0 analyzer)
+    config: configs/baseline.yaml
+    mode: lexical
+  - id: R1
+    description: Dense only (small multilingual MiniLM)
+    config: configs/hybrid.yaml
+    mode: dense
+  - id: R2
+    description: RRF(BM25, dense) k=60, 50 per channel, fuse to 30
+    config: configs/hybrid.yaml
+    mode: hybrid
+
+chunker:
+  version: groundedvn-chunker-v1
+  words: 500
+  overlap_words: 75
+
+dense:
+  model_id: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  model_revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+
+fusion:
+  method: rrf
+  k: 60
+  channel_limit: 50
+  fused_limit: 30
+
+resource_limits_registered_before_results: true
+registered_at: "2026-07-29T05:40:00Z"
+notes: >
+  Compare R0/R1/R2 on identical approved directional cases. Keep simpler
+  incumbent unless the exact section 4.2/13.1 rule passes. Pending cases are
+  never scored. MIRACL pooled-rerank cannot select or block.

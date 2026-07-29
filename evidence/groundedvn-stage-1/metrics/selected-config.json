@@ -1,0 +1,11 @@
+{
+  "selected": "R0",
+  "mode": "lexical",
+  "reason": {
+    "decision": "incumbent"
+  },
+  "rollback_to": "R0",
+  "approved_scored_count": 72,
+  "pending_excluded_count": 0,
+  "stage1_72_approved_gate": true
+}
