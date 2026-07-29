@@ -2,7 +2,7 @@ schemaVersion: 1
 id: groundedvn-stage-4
 title: GroundedVN Stage 4 — all S4 extensions
 project: local/GroundedVN
-ref: pending
+ref: 649144ba68b51f7d1866b802e31ee8b5bc40a626
 capturedAt: '2026-07-29'
 capturedBy: pham-hoang-hai
 licenseNotes: Code Apache-2.0; evaluation data CC BY 4.0.

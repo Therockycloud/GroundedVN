@@ -1,0 +1,52 @@
+schemaVersion: 1
+receiptId: groundedvn-stage-4-complete
+sequence: 6
+project: groundedvn
+stage: '4'
+status: approved
+previousReceipt:
+  path: docs/gates/stage-4.yaml
+  sha256: 0d6bbfee85b983c478eb51fbdb7e758aab445c08aef3a8d3503feff035738273
+blueprint:
+  path: docs/blueprints/groundedvn-blueprint.md
+  sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
+projectState:
+  path: PROJECT_STATE.md
+  sha256: 9106eab75af4196729d909597c9da4b67b97e33266291d35036cb944e61666d6
+source:
+  commit: 649144ba68b51f7d1866b802e31ee8b5bc40a626
+  cleanWorktreeVerified: false
+  allowedPostSourcePaths:
+  - artifacts/private/evidence/stage-4/**
+  - evidence/groundedvn-stage-4/**
+  - PROJECT_STATE.md
+  - docs/gates/**
+evidence:
+  packetPath: evidence/groundedvn-stage-4/packet.yaml
+  packetSha256: cc9276dc1d104d293471c3821202e3e8cfd49ae783139211487e6907aab7dd02
+  privateEvidencePath: artifacts/private/evidence/stage-4/
+accepted:
+  kind: service
+  configPath: configs/production-local.yaml
+  configSha256: 6eb6a2d27d7cbf0db3ed6bb30f88a3f43f2ed2786c0e9ba99a3cda175b4d16d6
+  artifactOrPublisherPath: evidence/groundedvn-stage-4/accepted-subject.yaml
+  artifactOrPublisherSha256: 80ae51540a68de475baad0d246b76a59b5e5c6ac65a09cee70ef86cd7e166ac7
+extensions:
+- S4-JOBS
+- S4-ALIASES
+- S4-RBAC
+- S4-DELETION
+- S4-RECOVERY
+- S4-OPERATIONS
+approval:
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T12:50:00Z'
+  phrase: GROUNDEDVN STAGE 4 REMAINING APPROVED. Implement: S4-ALIASES, S4-RBAC, S4-DELETION, S4-RECOVERY, S4-OPERATIONS.
+nextAllowedStage: null
+notes: >-
+  Stage 4 complete for all named extension IDs. Alias activate/rollback,
+  RBAC membership matrix with zero cross-workspace leakage in tests, async
+  deletion with verified purge, local backup/restore with tombstone
+  fail-closed, and ops audit/SLO/capacity/threat/postmortem evidence.
+  Full suite 125 passed. Local reference only — no cloud or production
+  availability claim. Blueprint has no Stage 5+; further work needs a new ADR.
