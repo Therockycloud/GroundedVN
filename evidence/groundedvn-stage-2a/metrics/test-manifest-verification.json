@@ -1,0 +1,28 @@
+{
+  "suite_id": "groundedvn-bilingual-v1",
+  "passed": true,
+  "failures": [],
+  "document_count": 40,
+  "test_case_count": 48,
+  "approved_test_count": 48,
+  "pending_test_count": 0,
+  "case_type_counts": {
+    "vi_to_vi": 8,
+    "en_to_en": 8,
+    "vi_to_en": 8,
+    "en_to_vi": 8,
+    "unanswerable": 8,
+    "adversarial": 8
+  },
+  "manifest_sha256": "d18db2453aea88395a4215f26d6f1c4718a4c8f0829ebeac9804bbdd5d2df6ab",
+  "cases_test_sha256": "52550050227ff1f79e38e4a3dccfb3b7ceece299bb264cab24ba556c53fc930b",
+  "pipeline_freeze_commit": "b266c9aa3051d85f896608187b83c064520976b0",
+  "first_test_access_at": "2026-07-29T07:11:44Z",
+  "test_approved_at": "2026-07-29T07:22:00Z",
+  "evaluation_design": "non_blind_single_author_procedural_holdout",
+  "procedural_seal": {
+    "method": "manual-bilingual-review-v2",
+    "seal_test_cli": "default-deny stub acknowledged",
+    "no_test_predictions": true
+  }
+}

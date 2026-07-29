@@ -1,0 +1,14 @@
+schemaVersion: 1
+claims:
+- id: gvn-s2a-no-test-scoring
+  claim: No test predictions/metrics in Stage 2A.
+  status: verified
+  verifiedAt: '2026-07-29'
+- id: gvn-s2a-48-approved-test
+  claim: 48 approved test cases with pinned manifest hashes.
+  status: verified
+  verifiedAt: '2026-07-29'
+- id: gvn-s2a-permitted-diff
+  claim: Post-freeze diff limited to permitted paths.
+  status: verified
+  verifiedAt: '2026-07-29'

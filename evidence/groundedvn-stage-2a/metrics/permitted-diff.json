@@ -1,0 +1,14 @@
+{
+  "pipeline_freeze_commit": "b266c9aa3051d85f896608187b83c064520976b0",
+  "changed_paths": [
+    "PROJECT_STATE.md",
+    "data/groundedvn_bilingual_v1/DATA_CARD.md",
+    "data/groundedvn_bilingual_v1/cases.test.jsonl",
+    "data/groundedvn_bilingual_v1/manifest.json",
+    "data/manifests/groundedvn-bilingual-v1.json",
+    "data/manifests/stage-2a-pipeline-freeze.json"
+  ],
+  "violations": [],
+  "passed": true,
+  "first_test_access_at": "2026-07-29T07:11:44Z"
+}

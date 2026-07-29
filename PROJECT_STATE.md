@@ -2,12 +2,12 @@
 
 ## Current stage
 
-`PORTFOLIO`
+`STAGE_2A`
 
 ## Current milestone
 
-- ID: groundedvn-stage-2a-test-review
-- Objective: Human bilingual review/approval of 48 pending test cases, then seal
+- ID: groundedvn-stage-2a-gate
+- Objective: Stage 2A gate receipt after 48 approved test cases sealed
 - Owner: Phạm Hoàng Hải
 - Branch: main
 - Start date: 2026-07-29
@@ -24,9 +24,9 @@
 ## Entry evidence
 
 - [x] Pipeline-freeze commit `b266c9aa3051d85f896608187b83c064520976b0`
-- [x] 48 pending test drafts in `data/groundedvn_bilingual_v1/cases.test.jsonl`
-- [ ] Human approve 48 test cases
-- [ ] Seal-test / Stage 2A gate receipt
+- [x] 48 approved test cases in `data/groundedvn_bilingual_v1/cases.test.jsonl` (`2026-07-29T07:22:00Z`)
+- [x] Stage 2A evidence packet `evidence/groundedvn-stage-2a/`
+- [ ] Stage 2A gate receipt
 
 ## Required verification (after human approval)
 
@@ -46,15 +46,20 @@ Note: current `seal-test` stub still expects a human seal workflow update; do no
 | Claim | Value | Artifact/ref | Verified date |
 |---|---:|---|---|
 | Pipeline freeze | `b266c9a…` | freeze pin | 2026-07-29 |
-| Test drafts | 48 pending (8×6 types) | cases.test.jsonl | 2026-07-29 |
+| Test cases | 48 approved (rewrite v2) | cases.test.jsonl sha256 `52550050…` | 2026-07-29 |
+| Permitted post-freeze diff | passed | evidence/groundedvn-stage-2a/metrics/permitted-diff.json | 2026-07-29 |
 | First test access | 2026-07-29T07:11:44Z | pack manifest | 2026-07-29 |
+
+## Notes (2026-07-29 rewrite + R0/Stage1 audit)
+
+- Rewrote `cases.test.jsonl` (still `pending`): longer gold spans (≥30 chars), 29 unique gold docs, no exact/near DEV query leak, fixed prior `gvb1_t_adv_003` duplicate of `gvb1_adv_003`.
+- Audited frozen `cases.dev.jsonl` (72 Stage0+Stage1 R0 eval rows): integrity OK; Stage1 expansion is heavily short/code-lookup (median span ~12). **Do not rewrite `cases.dev` after freeze** without a new freeze / v2 pack — document as selection bias only.
 
 ## Blockers
 
-- Human must review/approve all 48 test rows (set reviewer_id/notes/approved).
-- After approval: refresh hashes and complete Stage 2A seal/gate.
+- Stage 2A gate receipt pending (next commit).
 
 ## Handoff
 
-- Test drafts ready for review in `cases.test.jsonl`.
-- No system code changed after freeze.
+- Approved test manifest and evidence packet ready for gate approval.
+- No system code changed after pipeline freeze.

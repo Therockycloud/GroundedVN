@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "stage-2a-pipeline-freeze",
-  "status": "frozen_with_pending_test_drafts",
+  "status": "frozen_with_approved_test_cases",
   "pipelineFreezeCommit": "b266c9aa3051d85f896608187b83c064520976b0",
   "frozenAt": "2026-07-29T07:03:58Z",
   "selected": {
@@ -13,7 +13,7 @@
   "corpus": {
     "documents": 40,
     "approvedDevCases": 72,
-    "sealedTestCases": 0,
+    "sealedTestCases": 48,
     "suiteId": "groundedvn-bilingual-v1-dev",
     "documentsSha256": "5fab1a8435050102dbadff5651b22f1c6fe55473b564b8f1595dc633a8c3c4fd",
     "casesDevSha256": "902698bd2f559cf0176beb4069b836d5c1ca8cc936b3d3d8c497d9501de620ac",
@@ -50,7 +50,10 @@
   "testDraft": {
     "path": "data/groundedvn_bilingual_v1/cases.test.jsonl",
     "rows": 48,
-    "review_status": "pending",
-    "sha256": "77f5b3b9e62bf836e9f50f6526206b97a368ccccd33ef8cdb93cc6e000810a4c"
+    "review_status": "approved",
+    "sha256": "52550050227ff1f79e38e4a3dccfb3b7ceece299bb264cab24ba556c53fc930b",
+    "rewrite": "stronger-v2",
+    "approved_at": "2026-07-29T07:22:00Z",
+    "reviewer_id": "pham-hoang-hai"
   }
 }

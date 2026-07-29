@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: groundedvn-stage-2a
+title: GroundedVN Stage 2A test seal
+project: local/GroundedVN
+ref: PENDING_COMMIT
+capturedAt: '2026-07-29'
+capturedBy: pham-hoang-hai
+artifacts:
+- path: claims.yaml
+  sha256: dbf36daa198757426519af2802a703e3c9fc18fcbf5119aad4ce05056b086ced
+  purpose: claims
+- path: accepted-subject.yaml
+  sha256: 99a74dfd23e805694e6b46d14f7296c8b7454a272c7f71c3ada2f2a5ce72c023
+  purpose: accepted
+- path: metrics/dataset-verification.json
+  sha256: 6189717773464ac1ac7a17e2832419ca6fdf87ae4cdaf4960f9fb688bd582848
+  purpose: dev-verify
+- path: metrics/test-manifest-verification.json
+  sha256: e3bdd8ef7d8b8ba6ab8558f3a3d67dc313307c692c40addcd429c5dddc1bbba4
+  purpose: test-verify
+- path: metrics/permitted-diff.json
+  sha256: b3f63b40a27b5142c6be83f3156b741c8e4e9521381dce353412a2ba7188b116
+  purpose: permitted-diff
+- path: notes/limitations.md
+  sha256: 697e78cac18622894920f0c953dceea2828ef258baa0f18732353b029c6ed210
+  purpose: limitations

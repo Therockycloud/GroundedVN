@@ -1,0 +1,24 @@
+schemaVersion: 1
+kind: report
+id: groundedvn-stage-2a-r0-a0-freeze
+title: GroundedVN Stage 2A frozen R0+A0 with 48 approved test cases
+pipelineFreezeCommit: b266c9aa3051d85f896608187b83c064520976b0
+firstTestAccessAt: '2026-07-29T07:11:44Z'
+testApprovedAt: '2026-07-29T07:22:00Z'
+pipelineId: R0+A0
+configPath: configs/rag.yaml
+configSha256: c19bdfbbceea66971ef4a52917712dc896811497d46702ef653b8736ba63fa95
+baselineConfigSha256: 4353070504e56fca585592992d4dc8346ef527abd99ffca4638bca3f135a8680
+suiteId: groundedvn-bilingual-v1
+suiteManifestSha256: d18db2453aea88395a4215f26d6f1c4718a4c8f0829ebeac9804bbdd5d2df6ab
+documentsSha256: 5fab1a8435050102dbadff5651b22f1c6fe55473b564b8f1595dc633a8c3c4fd
+casesDevSha256: 902698bd2f559cf0176beb4069b836d5c1ca8cc936b3d3d8c497d9501de620ac
+casesTestSha256: 52550050227ff1f79e38e4a3dccfb3b7ceece299bb264cab24ba556c53fc930b
+approvedDevCases: 72
+approvedTestCases: 48
+evaluationDesign: non_blind_single_author_procedural_holdout
+selected:
+  retriever: R0
+  answer: A0
+  rerankerPromoted: false
+  generatorPromoted: false

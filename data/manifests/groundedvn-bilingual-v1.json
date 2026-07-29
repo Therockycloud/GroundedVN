@@ -1,8 +1,8 @@
 {
   "suite_id": "groundedvn-bilingual-v1",
-  "version": "1.0.0-test-draft-pending",
+  "version": "1.0.0-test-approved",
   "license": "CC-BY-4.0",
-  "source_revision": "stage-2a-test-draft-pending",
+  "source_revision": "stage-2a-test-approved",
   "files": [
     {
       "path": "documents.jsonl",
@@ -16,7 +16,7 @@
     },
     {
       "path": "cases.test.jsonl",
-      "sha256": "77f5b3b9e62bf836e9f50f6526206b97a368ccccd33ef8cdb93cc6e000810a4c",
+      "sha256": "52550050227ff1f79e38e4a3dccfb3b7ceece299bb264cab24ba556c53fc930b",
       "rows": 48
     }
   ],
@@ -29,9 +29,10 @@
   "evaluation_design": "non_blind_single_author_procedural_holdout",
   "approved_dev_cases": 72,
   "pending_dev_cases": 0,
-  "approved_test_cases": 0,
-  "pending_test_cases": 48,
+  "approved_test_cases": 48,
+  "pending_test_cases": 0,
   "document_count": 40,
   "pipeline_freeze_commit": "b266c9aa3051d85f896608187b83c064520976b0",
-  "first_test_access_at": "2026-07-29T07:11:44Z"
+  "first_test_access_at": "2026-07-29T07:11:44Z",
+  "test_approved_at": "2026-07-29T07:22:00Z"
 }
