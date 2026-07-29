@@ -2,12 +2,13 @@ schemaVersion: 1
 id: groundedvn-stage-3
 title: GroundedVN Stage 3 — production-shaped local service
 project: local/GroundedVN
-ref: 378e97f0417f4049670fe1fa54206c854aefc004
+ref: 4a9c323a2a3156d23a93b8cf8fb0ee249cb9b73e
 capturedAt: '2026-07-29'
 capturedBy: pham-hoang-hai
 licenseNotes: Code Apache-2.0; evaluation data CC BY 4.0.
-status: candidate
+status: approved
 disclaimer: Local reference implementation only. No production availability claim.
+approvalPhrase: GROUNDEDVN STAGE 3 APPROVED.
 artifacts:
 - path: accepted-subject.yaml
   sha256: 6b5ca40f81d7ea4c9ce14486be148b5daf21bc2ed1ac53206c6e2278c81ea123

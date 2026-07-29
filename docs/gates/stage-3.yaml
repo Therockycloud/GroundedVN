@@ -1,0 +1,46 @@
+schemaVersion: 1
+receiptId: groundedvn-stage-3
+sequence: 4
+project: groundedvn
+stage: '3'
+status: approved
+previousReceipt:
+  path: docs/gates/stage-2b.yaml
+  sha256: 0e532b7bb7c5f3c370c5e473c1d9ebbe2f3210d7ff0d706916195a4a32c55665
+blueprint:
+  path: docs/blueprints/groundedvn-blueprint.md
+  sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
+projectState:
+  path: PROJECT_STATE.md
+  sha256: 7bc19017e0e73f05ff19ca532cad29263ff76e15d9ab89703e72370060b4ed28
+source:
+  commit: 4a9c323a2a3156d23a93b8cf8fb0ee249cb9b73e
+  cleanWorktreeVerified: false
+  allowedPostSourcePaths:
+  - artifacts/private/evidence/stage-3/**
+  - evidence/groundedvn-stage-3/**
+  - PROJECT_STATE.md
+  - docs/gates/**
+evidence:
+  packetPath: evidence/groundedvn-stage-3/packet.yaml
+  packetSha256: 9dbd427dc8857ce6e2a07c8c4789ae2d25ffa3340a266afa1559c7974d3cae0c
+  privateEvidencePath: artifacts/private/evidence/stage-3/
+accepted:
+  kind: service
+  configPath: configs/production-local.yaml
+  configSha256: 7a08922722332abe3594a827da571b8e23559e5b0e9c75891798f4d8b7c3a0fe
+  artifactOrPublisherPath: evidence/groundedvn-stage-3/accepted-subject.yaml
+  artifactOrPublisherSha256: 6b5ca40f81d7ea4c9ce14486be148b5daf21bc2ed1ac53206c6e2278c81ea123
+approval:
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T11:46:00Z'
+  phrase: GROUNDEDVN STAGE 3 APPROVED.
+nextAllowedStage: '4'
+notes: >-
+  Stage 3 production-shaped local service approved. PostgreSQL + Alembic,
+  256-bit local tokens (hash-only), PDF limits, OpenTelemetry/Prometheus with
+  redaction, remote generation disabled by default, Compose production-local
+  (loopback), CI/SBOM/dependency scan, load profile (50/50 OK, p50=11ms,
+  p95=81ms empty corpus), 102 tests passed. Local reference only — no cloud
+  or production availability claim. Stage 4 requires an accepted trigger ADR
+  naming exact S4-* extension IDs.
