@@ -31,3 +31,7 @@ class DenseSearchRequest(BaseModel):
 
 class Retriever(Protocol):
     async def search(self, request: SearchRequest, workspace_id: str) -> list[SearchHit]: ...
+
+
+class Reranker(Protocol):
+    async def rerank(self, query: str, hits: list[SearchHit], limit: int) -> list[SearchHit]: ...

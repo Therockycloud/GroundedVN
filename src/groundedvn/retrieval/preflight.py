@@ -14,6 +14,7 @@ import yaml
 STAGE_LIMITS = {
     0: {"min_free_disk_gib": 5.0, "min_ram_gib": 4.0, "unapproved_download_gib": 0.5},
     1: {"min_free_disk_gib": 10.0, "min_ram_gib": 8.0, "unapproved_download_gib": 3.0},
+    2: {"min_free_disk_gib": 15.0, "min_ram_gib": 8.0, "unapproved_download_gib": 5.0},
 }
 
 
@@ -79,6 +80,7 @@ def run_preflight(
     model_id: str | None,
     output_path: Path,
     approved_download: bool = False,
+    additional_model_ids: list[str] | None = None,
 ) -> PreflightReport:
     limits = STAGE_LIMITS[stage]
     usage = shutil.disk_usage(Path.cwd())
@@ -88,20 +90,35 @@ def run_preflight(
     expected_extracted = 0
     cache_path: str | None = None
     reasons: list[str] = []
-    if model_id:
-        entry = load_registry_entry(registry_path, model_id=model_id)
-        expected_download = int(entry.get("downloadBytes", 0))
-        expected_extracted = expected_download
-        cache_path = str(Path.home() / ".cache" / "huggingface" / "hub")
+    model_ids = [mid for mid in [model_id, *(additional_model_ids or [])] if mid]
+    primary_model = model_ids[0] if model_ids else None
+    for mid in model_ids:
+        entry = load_registry_entry(registry_path, model_id=mid)
+        expected_download += int(entry.get("downloadBytes", 0))
+        expected_extracted += int(entry.get("downloadBytes", 0))
         if entry.get("revision") in {None, "latest"}:
-            reasons.append("mutable model revision is invalid")
+            reasons.append(f"mutable model revision is invalid: {mid}")
+        if entry.get("allowCloud") is True:
+            reasons.append(f"cloud-enabled registry entry forbidden for default path: {mid}")
+        if entry.get("parameterClass") == "4B-8B" and stage <= 2 and not approved_download:
+            human_extra = "4B-8B requires preflight approval"
+            if human_extra not in reasons:
+                reasons.append(human_extra)
+    cache_path = str(Path.home() / ".cache" / "huggingface" / "hub") if model_ids else None
     download_gib = expected_download / (1024**3)
     within = download_gib <= float(limits["unapproved_download_gib"])
     human = False
-    if model_id and expected_download > 1024**3:
+    if any("4B-8B requires" in r for r in reasons):
         human = True
-        reasons.append("single artifact exceeds 1 GiB")
-    if model_id and not within and not approved_download:
+    if model_ids and any(
+        int(load_registry_entry(registry_path, model_id=mid).get("downloadBytes", 0)) > 1024**3
+        for mid in model_ids
+    ):
+        # Single artifact >1 GiB is a soft flag but Stage 2A allows ≤5 GiB cumulative.
+        if download_gib > float(limits["unapproved_download_gib"]):
+            human = True
+            reasons.append("single artifact exceeds 1 GiB")
+    if model_ids and not within and not approved_download:
         human = True
         reasons.append("cumulative download would exceed stage unapproved budget")
     disk_ok = free_disk_gib >= float(limits["min_free_disk_gib"])
@@ -116,7 +133,7 @@ def run_preflight(
         total_ram_gib=None if ram_gib is None else round(ram_gib, 3),
         expected_download_bytes=expected_download,
         expected_extracted_bytes=expected_extracted,
-        model_id=model_id,
+        model_id=primary_model,
         model_cache_path=cache_path,
         within_download_budget=within or approved_download,
         disk_ok=disk_ok,
@@ -125,5 +142,8 @@ def run_preflight(
         reasons=reasons,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(asdict(report), indent=2) + "\n", encoding="utf-8")
+    payload = asdict(report)
+    payload["model_ids"] = model_ids
+    payload["stage_unapproved_download_gib"] = limits["unapproved_download_gib"]
+    output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return report

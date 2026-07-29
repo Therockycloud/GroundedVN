@@ -272,6 +272,99 @@ class SearchResponse(BaseModel):
     timings_ms: dict[str, float]
 
 
+class Citation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    citation_id: str
+    chunk_id: str
+    document_id: str
+    revision_id: str
+    index_version: str
+    source_ref: str
+    public_source_url: str | None = None
+    title: str | None = None
+    page: int | None = None
+    quote: str
+    source_char_start: int
+    source_char_end: int
+    quote_start_in_chunk: int
+    quote_end_in_chunk: int
+
+
+class ProposedCitation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    chunk_id: str
+    quote_start_in_chunk: int
+    quote_end_in_chunk: int
+
+
+class DraftClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_id: str
+    text: str
+    proposed_citations: list[ProposedCitation]
+
+
+class DraftAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer_language: Literal["vi", "en"]
+    claims: list[DraftClaim]
+
+
+class AnswerClaim(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_id: str
+    text: str
+    answer_char_start: int
+    answer_char_end: int
+    citation_ids: list[str]
+
+
+AbstentionReason = Literal[
+    "insufficient_evidence",
+    "conflicting_evidence",
+    "citation_validation_failed",
+    "policy_blocked",
+    "upstream_unavailable",
+]
+
+
+class QueryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str
+    status: Literal["answered", "abstained"]
+    answer: str | None
+    abstention_reason: AbstentionReason | None
+    claims: list[AnswerClaim]
+    citations: list[Citation]
+    evidence: list[SearchHit]
+    answer_language: Literal["vi", "en"]
+    index_version: str
+    pipeline_version: str
+    model_id: str | None = None
+    model_revision: str | None = None
+    timings_ms: dict[str, float]
+
+    @model_validator(mode="after")
+    def _status_shape(self) -> QueryResponse:
+        if self.status == "answered":
+            if not self.answer or not self.claims or not self.citations:
+                raise ValueError("answered responses require answer, claims, and citations")
+            if self.abstention_reason is not None:
+                raise ValueError("answered responses cannot include abstention_reason")
+        else:
+            if self.answer is not None or self.claims or self.citations:
+                raise ValueError("abstained responses must clear answer/claims/citations")
+            if self.abstention_reason is None:
+                raise ValueError("abstained responses require abstention_reason")
+        return self
+
+
 class IndexVerification(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

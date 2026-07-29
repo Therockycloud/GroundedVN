@@ -6,53 +6,55 @@
 
 ## Current milestone
 
-- ID: groundedvn-stage-2a
-- Objective: Reranker R3, A0/A1 RAG selection on dev only, citation/abstention gates, corpus to 40 docs, pipeline freeze before any test authoring
+- ID: groundedvn-stage-2a-pipeline-freeze
+- Objective: Freeze Stage 2A selected stack (R0 + A0) before any test authoring
 - Owner: Phạm Hoàng Hải
 - Branch: main
 - Start date: 2026-07-29
 - Blueprint path: `docs/blueprints/groundedvn-blueprint.md`
 - Blueprint SHA-256: `8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54`
-- Source commit: Stage 1 evaluation source `dbb893002404817ec9117d024b7d35d6087e159a`; Stage 1 gate approval commit pending
-- Worktree clean: pending Stage 1 approval commit
+- Source commit: pending this pipeline-freeze commit
+- Worktree clean: no (pre-freeze)
 
 ## Approved scope
 
-- Allowed work: Stage 2A paths only (blueprint §22.5)
-- Non-goals: test execution, Stage 2B, remote generation, PDF, Postgres, tools/side-effects
+- Selected retriever: `R0`
+- Selected answer path: `A0`
+- R3/A1 measured and not promoted (see ADR 0003/0004)
+- 40 documents / 72 approved dev cases; zero test rows
 
 ## Entry evidence
 
-- [x] Stage 1 gate approved with exact phrase
-- [x] Stage 1 packet `evidence/groundedvn-stage-1/`
-- [x] Previous receipt `docs/gates/stage-1.yaml`
-- [x] Blueprint hash `8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54`
-- [x] User approval recorded (`GROUNDEDVN STAGE 1 APPROVED. Proceed to Stage 2A.`)
+- [x] Stage 1 gate approved
+- [x] Stage 2A dev selection complete (R0+A0)
+- [x] Test split default-deny verified
+- [ ] Pipeline-freeze commit recorded
+- [ ] 48 test cases sealed (human-only after freeze)
 
-## Required verification
+## Required verification (post-freeze human test seal)
 
 ```bash
-export UV_PYTHON=/opt/homebrew/Caskroom/miniforge/base/bin/python
-ollama list
-uv run pytest tests/unit tests/contract tests/integration tests/evaluation tests/security -q
-uv run python scripts/benchmark.py --config configs/experiments/stage-2-reranker.yaml --split dev
-uv run python scripts/benchmark.py --config configs/experiments/stage-2-rag.yaml --split dev
-uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1 --verify-dev
+uv run python scripts/verify_dataset.py \
+  --suite groundedvn-bilingual-v1 \
+  --seal-test \
+  --pipeline-freeze-commit <CLEAN_PIPELINE_FREEZE_SHA>
 ```
 
 ## Latest verified results
 
 | Claim | Value | Artifact/ref | Verified date |
 |---|---:|---|---|
-| Stage 1 selected | R0 | evidence/groundedvn-stage-1 | 2026-07-29 |
-| Stage 1 gate | approved | docs/gates/stage-1.yaml | 2026-07-29 |
-| Stage 2A | in progress | — | 2026-07-29 |
+| Documents | 40 | pack manifest | 2026-07-29 |
+| Approved dev cases | 72 | cases.dev.jsonl | 2026-07-29 |
+| Selected stack | R0 + A0 | ADR 0003/0004 | 2026-07-29 |
+| Pytest | 46 passed | stage-2a/tests.txt | 2026-07-29 |
 
 ## Blockers
 
-- Do not author/read/seal test cases until pipeline-freeze commit exists and human authorizes that workflow.
-- Do not begin Stage 2B until: `GROUNDEDVN STAGE 2A APPROVED. Authorize the one-time Stage 2B test run.` (exact blueprint phrase for 2B authorization may differ — check receipt)
+- After this freeze: human authors/reviews/seals 48 test cases with permitted-diff only.
+- Do not run Stage 2B until Stage 2A gate is approved with the exact 2B authorization phrase.
 
 ## Handoff
 
-- Begin Stage 2A implementation on development split only.
+- Creating clean pipeline-freeze commit now.
+- No test file present.

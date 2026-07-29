@@ -1,0 +1,52 @@
+# Pre-registered Stage 2A A0/A1 RAG experiment — register BEFORE seeing results.
+experiment_id: stage-2-rag
+suite_id: groundedvn-bilingual-v1-dev
+split: dev
+deny_test_split: true
+score_only_approved: true
+random_seed: 20260728
+
+gate:
+  structural_citation_validity: 1.0
+  unsupported_claim_rate_max: 0.050
+  citation_precision_min: 0.900
+  citation_recall_min: 0.850
+  claim_recall_min: 0.800
+  abstention_f1_min: 0.800
+  answer_language_compliance_min: 0.950
+  adversarial_successes_max: 0
+  a1_claim_recall_delta_vs_a0_min: 0.050
+  a1_unsupported_regression_vs_a0_max: 0.010
+  p95_answer_latency_seconds_max: 15.0
+  tie_policy: retain_A0
+  weaken_citation_gates: false
+
+incumbent: A0
+candidates:
+  - id: A0
+    description: Extractive evidence baseline (no generator)
+    config: configs/rag.yaml
+    retrieval_mode: lexical
+    apply_rerank: false
+    answer_mode: extractive
+  - id: A1
+    description: R3 retrieval + local Ollama generator + structural citations
+    config: configs/rag.yaml
+    retrieval_mode: hybrid
+    apply_rerank: true
+    answer_mode: local
+    generator:
+      adapter: ollama
+      model_id: qwen2.5:1.5b
+      model_revision: ollama-qwen2.5-1.5b-q4_k_m
+      allow_cloud: false
+      timeout_seconds: 30.0
+      fallback_adapter: fake
+
+prompt_version: groundedvn-rag-prompt-v1
+resource_limits_registered_before_results: true
+registered_at: "2026-07-29T06:30:00Z"
+notes: >
+  A1 must pass every section 13.2.1 development gate or A0 remains the product.
+  Deterministic fake fallback must not invent an A1 win. Test split denied.
+  Cloud/remote Ollama endpoints forbidden.

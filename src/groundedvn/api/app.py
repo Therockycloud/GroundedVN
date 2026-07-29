@@ -18,7 +18,7 @@ from groundedvn.application.delete_data import DeleteService
 from groundedvn.application.ingest import IngestService
 from groundedvn.application.query import QueryService
 from groundedvn.domain.errors import GroundedVNError, NotFoundError, ValidationError
-from groundedvn.domain.models import SearchFilters, SearchRequest, new_ulid
+from groundedvn.domain.models import QueryRequest, SearchFilters, SearchRequest, new_ulid
 from groundedvn.retrieval.dense import EmbeddingEncoder, HashingEmbedder
 from groundedvn.retrieval.hybrid import HybridIndexFacade, InMemoryDenseIndex
 from groundedvn.settings import BaselineConfig, Settings, load_config
@@ -39,6 +39,17 @@ class ErrorEnvelope(BaseModel):
 class SearchBody(BaseModel):
     query: str
     limit: int = 10
+    include_debug: bool = False
+    document_ids: list[str] = Field(default_factory=list)
+    revision_ids: list[str] = Field(default_factory=list)
+    languages: list[Literal["vi", "en", "mixed", "unknown"]] = Field(default_factory=list)
+
+
+class AnswerBody(BaseModel):
+    query: str
+    limit: int = 10
+    max_evidence: int = 6
+    answer_language: Literal["auto", "vi", "en"] = "auto"
     include_debug: bool = False
     document_ids: list[str] = Field(default_factory=list)
     revision_ids: list[str] = Field(default_factory=list)
@@ -170,8 +181,8 @@ def create_app(
 
     app = FastAPI(
         title="GroundedVN",
-        version="0.1.0",
-        description="Stage 1 evidence-only retrieval API",
+        version="0.2.0",
+        description="Stage 2A retrieval + grounded answer API",
     )
     app.state.gv = state
 
@@ -347,6 +358,29 @@ def create_app(
             ),
         )
         response = await st.query.search(request, workspace_id=workspace_id)
+        return response.model_dump(mode="json")
+
+    @app.post("/v1/workspaces/{workspace_id}/answer")
+    async def answer(
+        workspace_id: str,
+        body: AnswerBody,
+        st: AppState = Depends(get_state),
+    ) -> dict[str, Any]:
+        if workspace_id != st.config.workspace.workspace_id:
+            raise HTTPException(status_code=404, detail="workspace not found")
+        request = QueryRequest(
+            query=body.query,
+            limit=body.limit,
+            max_evidence=body.max_evidence,
+            answer_language=body.answer_language,
+            include_debug=body.include_debug,
+            filters=SearchFilters(
+                document_ids=tuple(body.document_ids),
+                revision_ids=tuple(body.revision_ids),
+                languages=tuple(body.languages),
+            ),
+        )
+        response = await st.query.answer(request, workspace_id=workspace_id)
         return response.model_dump(mode="json")
 
     return app

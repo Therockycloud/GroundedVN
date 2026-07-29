@@ -31,6 +31,7 @@ DEFAULT_MANIFEST = ROOT / "data" / "manifests" / "groundedvn-bilingual-v1-dev.js
 PILOT_MANIFEST = ROOT / "data" / "manifests" / "groundedvn-bilingual-v1-pilot.json"
 
 SUITE_PACKS = {
+    "groundedvn-bilingual-v1": (DEFAULT_PACK, DEFAULT_MANIFEST),
     "groundedvn-bilingual-v1-dev": (DEFAULT_PACK, DEFAULT_MANIFEST),
     "groundedvn-bilingual-v1-pilot": (PILOT_PACK, PILOT_MANIFEST),
 }
@@ -168,7 +169,8 @@ def verify_pack(
     if suite_id.endswith("-pilot"):
         expected_docs, expected_cases, per_type = 12, 36, 6
     else:
-        expected_docs, expected_cases, per_type = 24, 72, 12
+        # Stage 2A freeze prep: 40 documents, retain 72 approved dev cases.
+        expected_docs, expected_cases, per_type = 40, 72, 12
 
     if len(documents) != expected_docs:
         failures.append(f"expected {expected_docs} documents, found {len(documents)}")
@@ -235,4 +237,5 @@ def verify_pack(
         "scored_case_count": len(approved),
         "pending_excluded_from_scoring": True,
         "stage1_72_approved_gate": len(approved) >= 72,
+        "stage2a_40_document_gate": len(documents) >= 40,
     }

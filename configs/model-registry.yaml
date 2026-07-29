@@ -1,4 +1,4 @@
-# Immutable Stage 1 embedding registry. Mutable tags are invalid.
+# Immutable model registry. Mutable tags (latest) are invalid.
 models:
   - id: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
     revision: "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
@@ -18,3 +18,42 @@ models:
     remoteCodeRequired: false
     stage1Default: true
     notes: Small multilingual first candidate for Stage 1 dense/hybrid experiments.
+
+  - id: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+    revision: "1427fd652930e4ba29e8149678df786c240d8825"
+    artifactSha256: provider-revision-pinned-not-local-blob
+    parameterClass: reranker
+    downloadBytes: 470592698
+    license: Apache-2.0
+    commercialUseNotes: Apache-2.0 via Hugging Face cross-encoder
+    adapter: sentence-transformers-cross-encoder
+    queryFormat: null
+    documentFormat: null
+    chatTemplate: null
+    quantization: null
+    trainingOverlapCaveats: >
+      Multilingual MS MARCO MiniLM cross-encoder; Harbor pack is project-authored
+      and was not used in model training.
+    remoteCodeRequired: false
+    stage2aRerankerCandidate: true
+    notes: Stage 2A R3 multilingual cross-encoder candidate (≤5 GiB budget).
+
+  - id: qwen2.5:1.5b
+    revision: "ollama-qwen2.5-1.5b-q4_k_m"
+    artifactSha256: "ollama-digest-65ec06548149"
+    parameterClass: 1.5B-4B
+    downloadBytes: 1033895936
+    license: Apache-2.0
+    commercialUseNotes: Qwen2.5 via Ollama local runtime; Apache-2.0 weights
+    adapter: ollama
+    queryFormat: null
+    documentFormat: null
+    chatTemplate: groundedvn-rag-prompt-v1
+    quantization: Q4_K_M
+    trainingOverlapCaveats: >
+      General instruct model; Harbor Robotics evaluation pack is wholly
+      project-authored and was not used in model training.
+    remoteCodeRequired: false
+    stage2aGeneratorCandidate: true
+    allowCloud: false
+    notes: Preferred Stage 2A local 1.5B generator; loopback Ollama only. Measured; not selected.

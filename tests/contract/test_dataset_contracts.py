@@ -21,14 +21,15 @@ def test_pilot_pack_counts_and_hashes() -> None:
 
 def test_dev_pack_all_approved_for_stage1() -> None:
     report = verify_pack(suite_id="groundedvn-bilingual-v1-dev")
-    assert report["passed"] is True
-    assert report["document_count"] == 24
+    assert report["passed"] is True, report.get("failures")
+    assert report["document_count"] == 40
     assert report["case_count"] == 72
     assert report["approved_count"] == 72
     assert report["pending_count"] == 0
     assert report["stage1_72_approved_gate"] is True
+    assert report["stage2a_40_document_gate"] is True
     docs = load_documents()
-    assert len(docs) == 24
+    assert len(docs) == 40
     approved = load_cases(split="dev", approved_only=True)
     all_dev = load_cases(split="dev", approved_only=False)
     assert len(all_dev) == 72

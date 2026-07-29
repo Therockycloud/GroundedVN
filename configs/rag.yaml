@@ -1,0 +1,80 @@
+pipeline_id: R3
+pipeline_version: groundedvn-rerank-r3-v1
+description: Stage 2A R3 candidate — RRF hybrid + cross-encoder reranker
+
+chunker:
+  version: groundedvn-chunker-v1
+  words: 500
+  overlap_words: 75
+
+lexical:
+  analyzer_id: groundedvn-bm25-v1
+  k1: 1.2
+  b: 0.75
+  stopwords: []
+  tokenizer: unicode_word_lower
+
+dense:
+  enabled: true
+  model_id: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  model_revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+  dimension: 384
+  query_format: "{query}"
+  document_format: "{document}"
+
+fusion:
+  method: rrf
+  k: 60
+  channel_limit: 50
+  fused_limit: 30
+
+reranker:
+  enabled: true
+  model_id: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+  model_revision: 1427fd652930e4ba29e8149678df786c240d8825
+  candidate_limit: 20
+  prefer_fake: false
+
+context:
+  max_evidence: 6
+  max_chars: 6000
+
+generation:
+  mode: "off"
+  adapter: none
+  allow_cloud: false
+
+abstention:
+  min_evidence_hits: 1
+  min_top_score: 0.0
+  min_quote_code_points: 12
+
+retrieval_mode: hybrid
+
+qdrant:
+  url: http://127.0.0.1:6333
+  collection_prefix: groundedvn
+  prefer_grpc: false
+  timeout_seconds: 30
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  cors_origins: []
+  fail_on_non_loopback: true
+
+evaluation:
+  suite_id: groundedvn-bilingual-v1-dev
+  split: dev
+  top_k: 10
+  deny_test_split: true
+  score_only_approved: true
+
+workspace:
+  workspace_id: wsp_01JGVN0BASE000000000000001
+
+paths:
+  data_dir: data/local
+  sqlite_path: data/local/metadata.sqlite3
+  source_root: data/local/sources
+  index_root: data/local/indexes

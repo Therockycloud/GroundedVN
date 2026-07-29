@@ -40,6 +40,35 @@ class FusionSettings(BaseModel):
     fused_limit: int = 30
 
 
+class RerankerSettings(BaseModel):
+    enabled: bool = False
+    model_id: str | None = None
+    model_revision: str | None = None
+    candidate_limit: int = 20
+    prefer_fake: bool = False
+
+
+class ContextSettings(BaseModel):
+    max_evidence: int = 6
+    max_chars: int = 6000
+
+
+class GenerationSettings(BaseModel):
+    mode: Literal["off", "extractive", "local"] = "off"
+    adapter: Literal["none", "fake", "ollama"] = "none"
+    model_id: str | None = None
+    model_revision: str | None = None
+    base_url: str = "http://127.0.0.1:11434"
+    timeout_seconds: float = 30.0
+    allow_cloud: bool = False
+
+
+class AbstentionSettings(BaseModel):
+    min_evidence_hits: int = 1
+    min_top_score: float = 0.0
+    min_quote_code_points: int = 12
+
+
 class QdrantSettings(BaseModel):
     url: str = "http://127.0.0.1:6333"
     collection_prefix: str = "groundedvn"
@@ -96,6 +125,10 @@ class BaselineConfig(BaseModel):
     lexical: LexicalSettings = Field(default_factory=LexicalSettings)
     dense: DenseSettings = Field(default_factory=DenseSettings)
     fusion: FusionSettings = Field(default_factory=FusionSettings)
+    reranker: RerankerSettings = Field(default_factory=RerankerSettings)
+    context: ContextSettings = Field(default_factory=ContextSettings)
+    generation: GenerationSettings = Field(default_factory=GenerationSettings)
+    abstention: AbstentionSettings = Field(default_factory=AbstentionSettings)
     qdrant: QdrantSettings = Field(default_factory=QdrantSettings)
     api: ApiSettings = Field(default_factory=ApiSettings)
     retrieval_mode: Literal["lexical", "dense", "hybrid"] = "lexical"

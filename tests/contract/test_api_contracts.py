@@ -82,4 +82,5 @@ def test_openapi_exposes_stage1_paths(client: TestClient) -> None:
     assert "/health/ready" in paths
     assert "/v1/workspaces/{workspace_id}/documents" in paths
     assert "/v1/workspaces/{workspace_id}/search" in paths
+    assert "/v1/workspaces/{workspace_id}/answer" in paths
     assert "/v1/workspaces/{workspace_id}/query" not in paths

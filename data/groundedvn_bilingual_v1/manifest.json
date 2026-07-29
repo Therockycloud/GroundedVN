@@ -1,13 +1,13 @@
 {
   "suite_id": "groundedvn-bilingual-v1-dev",
-  "version": "0.2.0-dev",
+  "version": "0.3.0-dev-stage2a",
   "license": "CC-BY-4.0",
-  "source_revision": "stage-1-human-reviewed",
+  "source_revision": "stage-2a-40doc-freeze-prep",
   "files": [
     {
       "path": "documents.jsonl",
-      "sha256": "9529a564dec0273e75897bb1996472cd079b085f928fa80390cd2cf015f7e2f8",
-      "rows": 24
+      "sha256": "5fab1a8435050102dbadff5651b22f1c6fe55473b564b8f1595dc633a8c3c4fd",
+      "rows": 40
     },
     {
       "path": "cases.dev.jsonl",
@@ -16,13 +16,13 @@
     }
   ],
   "created_by": [
-    "Phạm Hoàng Hải"
+    "Ph\u1ea1m Ho\u00e0ng H\u1ea3i"
   ],
   "review_protocol": "human-bilingual-v1",
   "review_independence": "single_author",
-  "created_at": "2026-07-29T03:56:47Z",
+  "created_at": "2026-07-29T06:20:00Z",
   "evaluation_design": "non_blind_single_author_procedural_holdout",
   "approved_dev_cases": 72,
   "pending_dev_cases": 0,
-  "document_count": 24
+  "document_count": 40
 }
