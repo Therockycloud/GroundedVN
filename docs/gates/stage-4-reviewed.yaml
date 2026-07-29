@@ -1,0 +1,53 @@
+schemaVersion: 1
+receiptId: groundedvn-stage-4-reviewed
+sequence: 7
+project: groundedvn
+stage: '4'
+status: approved
+previousReceipt:
+  path: docs/gates/stage-4-complete.yaml
+  sha256: 6470f6288b0f0a11903f74d81743cb15ffccd83324f29f919d6808b5237c2c21
+blueprint:
+  path: docs/blueprints/groundedvn-blueprint.md
+  sha256: 8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54
+projectState:
+  path: PROJECT_STATE.md
+  sha256: 99d4382942679cdf4459e143452a44253da9943f1a1cdda0f8980ae5bf8541b5
+source:
+  commit: 6ee732c5d6b7b4edc0d9e10261a35f6f8c3109ff
+  cleanWorktreeVerified: false
+  allowedPostSourcePaths:
+  - artifacts/private/evidence/stage-4/**
+  - evidence/groundedvn-stage-4/**
+  - PROJECT_STATE.md
+  - docs/gates/**
+evidence:
+  packetPath: evidence/groundedvn-stage-4/packet.yaml
+  packetSha256: ccb5fd424d2a24af852dac60a72bb3484ae4514b248996df5a522462df96e504
+  privateEvidencePath: artifacts/private/evidence/stage-4/
+accepted:
+  kind: service
+  configPath: configs/production-local.yaml
+  configSha256: 6eb6a2d27d7cbf0db3ed6bb30f88a3f43f2ed2786c0e9ba99a3cda175b4d16d6
+  artifactOrPublisherPath: evidence/groundedvn-stage-4/accepted-subject.yaml
+  artifactOrPublisherSha256: 80ae51540a68de475baad0d246b76a59b5e5c6ac65a09cee70ef86cd7e166ac7
+extensions:
+- S4-JOBS
+- S4-ALIASES
+- S4-RBAC
+- S4-DELETION
+- S4-RECOVERY
+- S4-OPERATIONS
+approval:
+  actor: pham-hoang-hai
+  approvedAt: '2026-07-29T13:00:00Z'
+  phrase: GROUNDEDVN STAGE 4 REVIEWED APPROVED. Re-gate after partial hardening.
+nextAllowedStage: null
+notes: >-
+  Re-gate after review pass on remaining S4 extensions. Hardening: alias
+  verify/refuse_bad_candidate precheck + mock Qdrant alias drill; RBAC
+  route_action enforcement in auth middleware; DeleteService Qdrant purge
+  with zero vector residue; backup index_root + canary verify on restore;
+  audit on activate/rollback/delete + emit_slo_report.py. Full suite 128
+  passed. Local reference only — RBAC in-memory default, mock Qdrant alias
+  drill, no cloud or production availability claim. Blueprint has no Stage 5+.
