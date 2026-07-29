@@ -1,23 +1,21 @@
-# GroundedVN Bilingual Evaluation Pack v1 — Stage 2A Dev
+# GroundedVN Bilingual Evaluation Pack v1 — Stage 2A Test Draft
 
 ## Summary
-Wholly project-authored fictional Harbor Robotics corpus for Vietnamese/English
-retrieval and grounded-answer evaluation.
+Frozen 40-document Harbor Robotics corpus with 72 approved dev cases and 48 pending test drafts.
 
 ## Contents
-- 40 documents (mixed vi/en); Stage 2A expanded distractors + fixtures
-- 72 development cases (12 per case_type), all `review_status=approved`
-- No test rows in this agent pass (test authoring waits for pipeline freeze)
-- Stage 0 pilot snapshot retained under `data/groundedvn_bilingual_v1_pilot/`
+- 40 documents
+- 72 approved development cases
+- 48 pending test cases (`cases.test.jsonl`) awaiting human bilingual approval
+- Pipeline freeze: `b266c9aa3051d85f896608187b83c064520976b0`
 
 ## License
 CC BY 4.0 for project-authored text.
 
 ## Limitations
-- Synthetic, single-author-reviewed; not independent bilingual adjudication
-- Not real company policy; no private employer material
-- Not a substitute for official MIRACL or production Vietnamese coverage
+- Test drafts are AI-authored after freeze; not sealed until human approval
+- Non-blind single-author procedural holdout
+- Do not score test until Stage 2B authorization
 
 ## Intended use
-Stage 2A reranker/RAG selection and citation/abstention evaluation on 72
-approved development cases only.
+Human review/approval of the procedural test split after Stage 2A pipeline freeze.

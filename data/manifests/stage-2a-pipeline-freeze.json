@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "stage-2a-pipeline-freeze",
-  "status": "frozen",
+  "status": "frozen_with_pending_test_drafts",
   "pipelineFreezeCommit": "b266c9aa3051d85f896608187b83c064520976b0",
   "frozenAt": "2026-07-29T07:03:58Z",
   "selected": {
@@ -45,5 +45,12 @@
     "Author/review/approve 48 test cases (8 per case_type).",
     "Seal with: uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1 --seal-test --pipeline-freeze-commit b266c9aa3051d85f896608187b83c064520976b0",
     "Do not change code/config/models/prompts after first test access."
-  ]
+  ],
+  "firstTestAccessAt": "2026-07-29T07:11:44Z",
+  "testDraft": {
+    "path": "data/groundedvn_bilingual_v1/cases.test.jsonl",
+    "rows": 48,
+    "review_status": "pending",
+    "sha256": "77f5b3b9e62bf836e9f50f6526206b97a368ccccd33ef8cdb93cc6e000810a4c"
+  }
 }

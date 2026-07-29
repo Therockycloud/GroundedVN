@@ -1,8 +1,8 @@
 {
-  "suite_id": "groundedvn-bilingual-v1-dev",
-  "version": "0.3.0-dev-stage2a",
+  "suite_id": "groundedvn-bilingual-v1",
+  "version": "1.0.0-test-draft-pending",
   "license": "CC-BY-4.0",
-  "source_revision": "stage-2a-40doc-freeze-prep",
+  "source_revision": "stage-2a-test-draft-pending",
   "files": [
     {
       "path": "documents.jsonl",
@@ -13,16 +13,25 @@
       "path": "cases.dev.jsonl",
       "sha256": "902698bd2f559cf0176beb4069b836d5c1ca8cc936b3d3d8c497d9501de620ac",
       "rows": 72
+    },
+    {
+      "path": "cases.test.jsonl",
+      "sha256": "77f5b3b9e62bf836e9f50f6526206b97a368ccccd33ef8cdb93cc6e000810a4c",
+      "rows": 48
     }
   ],
   "created_by": [
-    "Ph\u1ea1m Ho\u00e0ng H\u1ea3i"
+    "Phạm Hoàng Hải"
   ],
   "review_protocol": "human-bilingual-v1",
   "review_independence": "single_author",
-  "created_at": "2026-07-29T06:20:00Z",
+  "created_at": "2026-07-29T07:10:00Z",
   "evaluation_design": "non_blind_single_author_procedural_holdout",
   "approved_dev_cases": 72,
   "pending_dev_cases": 0,
-  "document_count": 40
+  "approved_test_cases": 0,
+  "pending_test_cases": 48,
+  "document_count": 40,
+  "pipeline_freeze_commit": "b266c9aa3051d85f896608187b83c064520976b0",
+  "first_test_access_at": "2026-07-29T07:11:44Z"
 }
