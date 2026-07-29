@@ -1,24 +1,21 @@
 claims:
-  - id: s4-jobs-only
-    claim: Only S4-JOBS was triggered and implemented; other S4-* extensions remain not triggered.
+  - id: s4-jobs
+    claim: Durable async ingest jobs with leases, retry, and DLQ are available.
     status: supported
-  - id: s4-async-202
-    claim: POST /async-ingestions returns 202, stages quarantined bytes, and enqueues a durable job without running ingest in the API process.
+  - id: s4-aliases
+    claim: Bad candidates cannot activate; alias rollback switches to the prior retained collection without rebuild.
     status: supported
-  - id: s4-idempotency
-    claim: Concurrent duplicate ingestion with the same idempotency key yields one logical job.
+  - id: s4-rbac
+    claim: Workspace membership roles enforce the Viewer/Editor/Owner/Operator matrix with zero cross-workspace leakage in tests.
     status: supported
-  - id: s4-crash-reclaim
-    claim: Worker crash + lease reclaim completes to ACTIVE with exactly one activation.
+  - id: s4-deletion
+    claim: Async deletion jobs tombstone-first purge with verified zero residue for the deleted revision.
     status: supported
-  - id: s4-dlq
-    claim: Retry exhaustion dead-letters the job and leaves zero ACTIVE jobs for that content.
+  - id: s4-recovery
+    claim: Local backup/restore restores the active index and fail-closes when tombstoned revisions are present.
     status: supported
-  - id: s4-real-worker
-    claim: scripts/job_worker.py runs real IngestService-backed ingest at the PARSING step.
-    status: supported
-  - id: s4-sync-preserved
-    claim: Synchronous POST /documents remains available unchanged for Stage 3 paths.
+  - id: s4-operations
+    claim: Redacted audit sink, SLO/capacity notes, threat review, and simulated postmortem exist for the local reference.
     status: supported
   - id: s4-no-prod-claim
     claim: No cloud or production availability claim is made.

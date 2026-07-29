@@ -138,7 +138,9 @@ class JobWorker:
                 if step in self.executor.fail_steps:
                     raise StepError(f"retryable_{step.lower()}_error", retryable=True)
                 if step == "VALIDATING":
-                    if not Path(job.content_path).exists():
+                    if job.content_path.startswith("deletion://"):
+                        pass
+                    elif not Path(job.content_path).exists():
                         raise StepError("validation_missing_content", retryable=False)
                 elif step == "PARSING":
                     index_version = self.executor.run_ingest(job)
@@ -204,7 +206,9 @@ class JobWorker:
                 if step in self.executor.fail_steps:
                     raise StepError(f"retryable_{step.lower()}_error", retryable=True)
                 if step == "VALIDATING":
-                    if not Path(job.content_path).exists():
+                    if job.content_path.startswith("deletion://"):
+                        pass
+                    elif not Path(job.content_path).exists():
                         raise StepError("validation_missing_content", retryable=False)
                 if step == "ACTIVE":
                     # Publish once

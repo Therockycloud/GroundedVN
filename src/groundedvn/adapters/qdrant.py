@@ -303,7 +303,47 @@ class QdrantIndexStore:
         )
 
     async def switch_alias(self, workspace_id: str, index_version: str) -> None:
-        raise ConflictError("alias switching is Stage 4 only")
+        """Atomic Qdrant alias update to the candidate physical collection."""
+        if not hasattr(self, "_alias_prior"):
+            self._alias_prior: dict[str, str | None] = {}
+            self._alias_active: dict[str, str] = {}
+        collection = self._collection_name(index_version)
+        if not self._client.collection_exists(collection):
+            raise NotFoundError(f"dense collection missing: {index_version}")
+        alias = self._workspace_alias(workspace_id)
+        prior = self._alias_active.get(workspace_id)
+        ops: list[qm.AliasOperations] = []
+        if prior:
+            prior_collection = self._collection_name(prior)
+            ops.append(
+                qm.DeleteAliasOperation(
+                    delete_alias=qm.DeleteAlias(alias_name=alias),
+                )
+            )
+            self._alias_prior[workspace_id] = prior
+        ops.append(
+            qm.CreateAliasOperation(
+                create_alias=qm.CreateAlias(
+                    collection_name=collection,
+                    alias_name=alias,
+                )
+            )
+        )
+        self._client.update_collection_aliases(
+            change_aliases_operations=ops,
+        )
+        self._alias_active[workspace_id] = index_version
+
+    async def rollback_alias(self, workspace_id: str) -> str:
+        prior = getattr(self, "_alias_prior", {}).get(workspace_id)
+        if not prior:
+            raise ConflictError("no prior alias target")
+        await self.switch_alias(workspace_id, prior)
+        return prior
+
+    def _workspace_alias(self, workspace_id: str) -> str:
+        safe = workspace_id.replace("-", "_")
+        return f"{self.collection_prefix}_ws_{safe}"
 
     def drop_staging(self, index_version: str) -> None:
         self._staging.pop(index_version, None)

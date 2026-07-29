@@ -80,6 +80,27 @@ jobs:
   quarantine_dir: data/local/jobs/quarantine
   lease_seconds: 120
 
+aliases:
+  enabled: true
+  alias_prefix: groundedvn_ws
+  retain_prior: true
+
+rbac:
+  enabled: true
+
+deletion:
+  async_enabled: true
+
+recovery:
+  enabled: true
+  backup_root: data/local/backups
+  rto_minutes: 30
+  rpo_hours: 24
+
+operations:
+  enabled: true
+  audit_log_path: artifacts/private/audit/audit.redacted.jsonl
+
 retrieval_mode: lexical
 
 gate:

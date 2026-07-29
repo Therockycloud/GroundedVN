@@ -112,6 +112,44 @@ job = store.requeue_dead_letter("job_...")
 print(job.state)
 ```
 
+## 4c. Alias activate / rollback (S4-ALIASES)
+
+When `aliases.enabled: true`, ingest leaves candidates **verified**. Activate:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/v1/workspaces/wsp_.../indexes/idx_.../activate" \
+  -H "Authorization: Bearer <admin-token>"
+```
+
+Rollback to prior retained collection:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/v1/workspaces/wsp_.../indexes/rollback" \
+  -H "Authorization: Bearer <admin-token>"
+```
+
+## 4d. Async deletion (S4-DELETION)
+
+```bash
+curl -X POST "http://127.0.0.1:8000/v1/workspaces/wsp_.../async-deletions" \
+  -H "Authorization: Bearer <ingest-token>" \
+  -H "Idempotency-Key: del-001" \
+  -F "revision_id=rev_..."
+uv run python scripts/job_worker.py --once
+```
+
+## 4e. Backup / restore (S4-RECOVERY)
+
+```bash
+uv run python scripts/backup_restore.py backup \
+  --workspace-id wsp_... \
+  --sqlite data/local/metadata.sqlite3 \
+  --sources data/local/sources \
+  --backup-root data/local/backups
+```
+
+Restore fails closed if a tombstoned revision is listed via `--tombstone`.
+
 ## 5. Query
 
 ```bash

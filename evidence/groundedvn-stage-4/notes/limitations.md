@@ -1,8 +1,9 @@
-# Stage 4 Limitations (S4-JOBS)
+# Stage 4 Limitations (full)
 
 - Local reference implementation only; not internet-ready.
-- Only `S4-JOBS` is in scope; aliases, RBAC, deletion, recovery, and operations extensions are not triggered.
-- Token store remains process-local (Stage 3 limitation).
-- Async ingest requires a separate `scripts/job_worker.py` process; API enqueue alone does not activate indexes.
-- Job store defaults to SQLite under `data_dir` unless `jobs.dsn` is set or `metadata.backend=postgres` with `DATABASE_URL`.
-- Quarantine files are local filesystem paths; no object-store abstraction.
+- All six Stage 4 extension IDs are in scope for this packet; Redis/Celery/K8s remain forbidden.
+- Token store remains process-local unless replaced behind the same interface.
+- Alias activation on Qdrant requires a live Qdrant; metadata alias switch works without dense.
+- RBAC registry defaults to in-memory; Alembic tables exist for Postgres deploy.
+- Backups are filesystem copies of sqlite/sources; not multi-host durable storage.
+- RTO 30m / RPO 24h are declared local targets, not measured production SLOs.

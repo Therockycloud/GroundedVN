@@ -503,4 +503,33 @@ class SqliteStore:
         return verification
 
     async def switch_alias(self, workspace_id: str, index_version: str) -> None:
-        raise ConflictError("alias switching is Stage 4 only")
+        """S4-ALIASES: flip metadata pointer and retain prior for rollback."""
+        if not hasattr(self, "_alias_prior"):
+            self._alias_prior: dict[str, str | None] = {}
+            self._alias_active: dict[str, str] = {}
+        prior = await self.get_active_index_version(workspace_id)
+        if prior == index_version:
+            return
+        manifest = await self.get_manifest(index_version)
+        if manifest.workspace_id != workspace_id:
+            raise ConflictError("alias target workspace mismatch")
+        self._alias_prior[workspace_id] = prior
+        await self.publish_verified_snapshot(
+            workspace_id,
+            index_version,
+            new_active_revision_ids=list(manifest.source_revision_ids),
+            superseded_revision_ids=[],
+        )
+        self._alias_active[workspace_id] = index_version
+
+    def get_prior_alias_target(self, workspace_id: str) -> str | None:
+        if not hasattr(self, "_alias_prior"):
+            return None
+        return self._alias_prior.get(workspace_id)
+
+    async def rollback_alias(self, workspace_id: str) -> str:
+        prior = self.get_prior_alias_target(workspace_id)
+        if not prior:
+            raise ConflictError("no prior alias target")
+        await self.switch_alias(workspace_id, prior)
+        return prior

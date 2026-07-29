@@ -5,12 +5,21 @@ metadataBackend: postgres
 auth: local-token-256bit-hash-only
 extensions:
   - S4-JOBS
+  - S4-ALIASES
+  - S4-RBAC
+  - S4-DELETION
+  - S4-RECOVERY
+  - S4-OPERATIONS
 asyncIngest:
   post: /v1/workspaces/{workspace_id}/async-ingestions
-  get: /v1/workspaces/{workspace_id}/async-ingestions/{job_id}
   worker: scripts/job_worker.py
-  realIngest: true
-jobs:
-  enabled: true
-  leaseSeconds: 120
+aliases:
+  activate: /v1/workspaces/{workspace_id}/indexes/{index_version}/activate
+  rollback: /v1/workspaces/{workspace_id}/indexes/rollback
+asyncDeletion:
+  post: /v1/workspaces/{workspace_id}/async-deletions
+recovery:
+  script: scripts/backup_restore.py
+  rtoMinutes: 30
+  rpoHours: 24
 disclaimer: Local reference implementation only. No production availability claim.

@@ -130,6 +130,32 @@ class JobsSettings(BaseModel):
     lease_seconds: int = 120
 
 
+class AliasSettings(BaseModel):
+    enabled: bool = False
+    alias_prefix: str = "groundedvn_ws"
+    retain_prior: bool = True
+
+
+class RbacSettings(BaseModel):
+    enabled: bool = False
+
+
+class DeletionSettings(BaseModel):
+    async_enabled: bool = False
+
+
+class RecoverySettings(BaseModel):
+    enabled: bool = False
+    backup_root: Path = Path("data/local/backups")
+    rto_minutes: int = 30
+    rpo_hours: int = 24
+
+
+class OperationsSettings(BaseModel):
+    enabled: bool = False
+    audit_log_path: Path = Path("artifacts/private/audit/audit.redacted.jsonl")
+
+
 class EvaluationSettings(BaseModel):
     suite_id: str = "groundedvn-bilingual-v1-pilot"
     split: str = "dev"
@@ -168,6 +194,11 @@ class BaselineConfig(BaseModel):
     pdf: PdfSettings = Field(default_factory=PdfSettings)
     remote_generation: RemoteGenerationSettings = Field(default_factory=RemoteGenerationSettings)
     jobs: JobsSettings = Field(default_factory=JobsSettings)
+    aliases: AliasSettings = Field(default_factory=AliasSettings)
+    rbac: RbacSettings = Field(default_factory=RbacSettings)
+    deletion: DeletionSettings = Field(default_factory=DeletionSettings)
+    recovery: RecoverySettings = Field(default_factory=RecoverySettings)
+    operations: OperationsSettings = Field(default_factory=OperationsSettings)
     retrieval_mode: Literal["lexical", "dense", "hybrid"] = "lexical"
     evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
     workspace: WorkspaceSettings = Field(default_factory=WorkspaceSettings)

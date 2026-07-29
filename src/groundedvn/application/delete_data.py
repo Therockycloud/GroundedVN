@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from groundedvn.adapters.local_files import LocalFileSourceStore
-from groundedvn.adapters.sqlite import SqliteStore
 from groundedvn.domain.errors import NotFoundError
 from groundedvn.domain.models import PurgeVerification, utcnow
 
@@ -12,7 +13,7 @@ class DeleteService:
     def __init__(
         self,
         *,
-        metadata: SqliteStore,
+        metadata: Any,
         sources: LocalFileSourceStore,
     ) -> None:
         self.metadata = metadata

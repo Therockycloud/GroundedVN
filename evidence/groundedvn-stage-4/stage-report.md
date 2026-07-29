@@ -1,49 +1,32 @@
-# Stage 4 Evidence Report — S4-JOBS only
+# Stage 4 Evidence Report — all triggered extensions
 
 **Date:** 2026-07-29  
-**Preceding gate:** Stage 3 (`docs/gates/stage-3.yaml`)  
-**Trigger ADR:** `docs/adr/0005-stage4-trigger-s4-jobs.md`  
-**Status:** Approved (self-reviewed local reference)
+**Preceding gate:** `docs/gates/stage-4.yaml` (S4-JOBS)  
+**Trigger ADR:** `docs/adr/0006-stage4-remaining-extensions.md`  
+**Status:** Approved (full Stage 4)
 
-## Scope
+## Extensions
 
-Implemented **only** `S4-JOBS`. Not triggered:
-
-- `S4-ALIASES`, `S4-RBAC`, `S4-DELETION`, `S4-RECOVERY`, `S4-OPERATIONS`
-
-## Deliverables
-
-| Item | Path |
+| ID | Status |
 |---|---|
-| Job models / store / worker / recovery | `src/groundedvn/jobs/**` |
-| Staging + real ingest executor | `staging.py`, `ingest_executor.py` |
-| API async ingest routes | `POST/GET .../async-ingestions` |
-| CLI worker (real IngestService) | `scripts/job_worker.py` |
-| Alembic migration | `alembic/versions/4a15c597bc67_s4_jobs_ingestion_jobs.py` |
-| Recovery + integration tests | `tests/recovery/test_jobs.py`, `tests/integration/test_stage4_async_ingest.py` |
+| S4-JOBS | complete (prior gate) |
+| S4-ALIASES | complete |
+| S4-RBAC | complete |
+| S4-DELETION | complete |
+| S4-RECOVERY | complete |
+| S4-OPERATIONS | complete |
 
-## Stop-gate results (`S4-JOBS`)
+## Stop-gates
 
 | Check | Result |
 |---|---|
-| Concurrent duplicate ingest → one logical job | PASS |
-| Worker crash + reclaim → one activation | PASS (`total_activations=1`) |
-| Retry exhaustion → DEAD_LETTER; no ACTIVE | PASS |
-| Validation / path traversal → FAILED / 400 | PASS |
-| Async API enqueue → worker real ingest → search | PASS |
-| Auth: async POST requires ingest scope | PASS |
-| Previous active index untouched on DLQ | PASS |
-
-## Commands run
-
-```bash
-uv run pytest tests/recovery/test_jobs* tests/integration/test_stage4_async_ingest.py -q
-uv run pytest -q
-# → 112 passed
-# worker-crash drill → ACTIVE, 1 activation
-```
+| Alias bad candidate blocked / rollback no rebuild | PASS |
+| Cross-workspace leakage failures | 0 |
+| Async deletion residue | 0 |
+| Restore tombstone fail-closed | PASS |
+| Audit redaction + SLO/capacity/threat/postmortem | PASS |
+| Full suite | **124+ passed** |
 
 ## Disclaimer
 
 Local reference implementation only. No production availability claim.
-No other Stage 4 extensions were authorized or shipped.

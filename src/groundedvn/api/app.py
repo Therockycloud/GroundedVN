@@ -15,15 +15,19 @@ from pydantic import BaseModel, Field
 from groundedvn.adapters.auth import LocalTokenStore, TokenScope, build_cors_allow_list
 from groundedvn.adapters.local_files import LocalFileSourceStore
 from groundedvn.adapters.qdrant import QdrantIndexStore
+from groundedvn.adapters.rbac import WorkspaceRegistry
 from groundedvn.adapters.sqlite import SqliteStore
+from groundedvn.application.activate_index import ActivateIndexService, AliasBook
 from groundedvn.application.delete_data import DeleteService
 from groundedvn.application.ingest import IngestService
 from groundedvn.application.query import QueryService
-from groundedvn.domain.errors import GroundedVNError, NotFoundError, ValidationError
+from groundedvn.domain.errors import ConflictError, GroundedVNError, NotFoundError, ValidationError
 from groundedvn.domain.models import QueryRequest, SearchFilters, SearchRequest, new_ulid
+from groundedvn.jobs.deletion_executor import enqueue_deletion
 from groundedvn.jobs.store import JobStore
 from groundedvn.jobs.staging import stage_async_upload
 from groundedvn.jobs.worker import JobWorker
+from groundedvn.observability.audit import RedactedAuditLog
 from groundedvn.retrieval.dense import EmbeddingEncoder, HashingEmbedder
 from groundedvn.retrieval.hybrid import HybridIndexFacade, InMemoryDenseIndex
 from groundedvn.settings import BaselineConfig, Settings, load_config
@@ -76,6 +80,9 @@ class AppState:
     encoder: EmbeddingEncoder | None
     tokens: LocalTokenStore = field(default_factory=LocalTokenStore)
     job_store: JobStore | None = None
+    activate: ActivateIndexService | None = None
+    alias_book: AliasBook = field(default_factory=AliasBook)
+    workspace_registry: WorkspaceRegistry = field(default_factory=WorkspaceRegistry)
 
 
 def _is_loopback(host: str) -> bool:
@@ -192,6 +199,27 @@ def build_state(
     )
     delete = DeleteService(metadata=metadata, sources=sources)
     job_store = _build_job_store(cfg)
+    alias_book = AliasBook()
+    activate = ActivateIndexService(
+        metadata=metadata,
+        config=cfg,
+        dense_index=qdrant_client if cfg.aliases.enabled else None,
+        alias_book=alias_book,
+    )
+    registry = WorkspaceRegistry()
+    registry.ensure_workspace(cfg.workspace.workspace_id, name="default")
+    registry.add_member(
+        workspace_id=cfg.workspace.workspace_id,
+        principal_id="local-owner",
+        role="owner",
+    )
+    if cfg.operations.enabled:
+        RedactedAuditLog(cfg.operations.audit_log_path).write(
+            "service_start",
+            workspace_id=cfg.workspace.workspace_id,
+            aliases=cfg.aliases.enabled,
+            rbac=cfg.rbac.enabled,
+        )
     return AppState(
         config=cfg,
         metadata=metadata,
@@ -204,6 +232,9 @@ def build_state(
         encoder=resolved_encoder,
         tokens=tokens or LocalTokenStore(),
         job_store=job_store,
+        activate=activate,
+        alias_book=alias_book,
+        workspace_registry=registry,
     )
 
 
@@ -220,10 +251,13 @@ _PUBLIC_PATHS = {
 def _require_scope(path: str, method: str) -> TokenScope:
     if method == "DELETE":
         return "ingest"
-    if method == "POST" and (
-        "/documents" in path or "/async-ingestions" in path
-    ):
-        return "ingest"
+    if method == "POST":
+        if "/documents" in path or "/async-ingestions" in path or "/async-deletions" in path:
+            return "ingest"
+        if "/indexes/" in path and (
+            path.rstrip("/").endswith("/activate") or path.rstrip("/").endswith("/rollback")
+        ):
+            return "admin"
     if "/answer" in path or "/search" in path:
         return "query"
     return "read_only"
@@ -286,6 +320,11 @@ def create_app(
             idx = parts.index("workspaces")
             if idx + 1 < len(parts):
                 workspace_id = parts[idx + 1]
+        if st.config.rbac.enabled and workspace_id not in st.workspace_registry.workspaces:
+            return JSONResponse(
+                status_code=404,
+                content={"error": {"code": "NOT_FOUND", "message": "workspace not found"}},
+            )
         scope = _require_scope(path, request.method)
         record = st.tokens.verify(
             token,
@@ -429,6 +468,86 @@ def create_app(
             "job": job.model_dump(mode="json"),
             "steps": [s.model_dump(mode="json") for s in steps],
         }
+
+    @app.post("/v1/workspaces/{workspace_id}/indexes/{index_version}/activate")
+    async def activate_index(
+        workspace_id: str,
+        index_version: str,
+        st: AppState = Depends(get_state),
+    ) -> dict[str, Any]:
+        if workspace_id != st.config.workspace.workspace_id and not st.config.rbac.enabled:
+            raise HTTPException(status_code=404, detail="workspace not found")
+        if st.activate is None or not st.config.aliases.enabled:
+            raise HTTPException(status_code=501, detail="alias activation is not enabled")
+        try:
+            result = await st.activate.activate(
+                workspace_id=workspace_id,
+                index_version=index_version,
+            )
+        except ValidationError as exc:
+            raise HTTPException(status_code=400, detail=exc.message) from exc
+        except ConflictError as exc:
+            raise HTTPException(status_code=409, detail=exc.message) from exc
+        except NotFoundError as exc:
+            raise HTTPException(status_code=404, detail=exc.message) from exc
+        return {
+            "workspace_id": result.workspace_id,
+            "index_version": result.index_version,
+            "prior_index_version": result.prior_index_version,
+            "status": "active",
+        }
+
+    @app.post("/v1/workspaces/{workspace_id}/indexes/rollback")
+    async def rollback_index(
+        workspace_id: str,
+        st: AppState = Depends(get_state),
+    ) -> dict[str, Any]:
+        if workspace_id != st.config.workspace.workspace_id and not st.config.rbac.enabled:
+            raise HTTPException(status_code=404, detail="workspace not found")
+        if st.activate is None or not st.config.aliases.enabled:
+            raise HTTPException(status_code=501, detail="alias activation is not enabled")
+        try:
+            result = await st.activate.rollback(workspace_id=workspace_id)
+        except ConflictError as exc:
+            raise HTTPException(status_code=409, detail=exc.message) from exc
+        return {
+            "workspace_id": result.workspace_id,
+            "index_version": result.index_version,
+            "prior_index_version": result.prior_index_version,
+            "rolled_back": True,
+        }
+
+    @app.post("/v1/workspaces/{workspace_id}/async-deletions", status_code=202)
+    async def async_delete_revision(
+        workspace_id: str,
+        revision_id: str = Form(...),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+        st: AppState = Depends(get_state),
+    ) -> dict[str, Any]:
+        if workspace_id != st.config.workspace.workspace_id and not st.config.rbac.enabled:
+            raise HTTPException(status_code=404, detail="workspace not found")
+        if not st.config.deletion.async_enabled or st.job_store is None:
+            raise HTTPException(status_code=501, detail="async deletions are not enabled")
+        job, created = enqueue_deletion(
+            st.job_store,
+            workspace_id=workspace_id,
+            revision_id=revision_id,
+            idempotency_key=idempotency_key,
+        )
+        return {"job": job.model_dump(mode="json"), "created": created, "status": "accepted"}
+
+    @app.get("/v1/workspaces/{workspace_id}/async-deletions/{job_id}")
+    async def get_async_deletion(
+        workspace_id: str,
+        job_id: str,
+        st: AppState = Depends(get_state),
+    ) -> dict[str, Any]:
+        if st.job_store is None:
+            raise HTTPException(status_code=501, detail="async deletions are not enabled")
+        job = st.job_store.get(job_id)
+        if job is None or job.workspace_id != workspace_id:
+            raise HTTPException(status_code=404, detail="async deletion job not found")
+        return {"job": job.model_dump(mode="json"), "steps": [s.model_dump(mode="json") for s in st.job_store.list_steps(job_id)]}
 
     @app.post("/v1/workspaces/{workspace_id}/documents", status_code=201)
     async def upload_document(

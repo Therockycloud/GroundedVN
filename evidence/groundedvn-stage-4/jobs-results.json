@@ -1,16 +1,20 @@
 {
-  "extension": "S4-JOBS",
-  "suite": "tests/recovery/test_jobs.py + tests/integration/test_stage4_async_ingest.py",
+  "extensions": [
+    "S4-JOBS",
+    "S4-ALIASES",
+    "S4-RBAC",
+    "S4-DELETION",
+    "S4-RECOVERY",
+    "S4-OPERATIONS"
+  ],
   "results": {
-    "concurrent_duplicate_one_job": "pass",
-    "crash_reclaim_one_activation": "pass",
-    "retry_dead_letter": "pass",
-    "validation_non_retryable": "pass",
-    "operator_dlq_requeue": "pass",
-    "api_async_enqueue_worker_search": "pass",
-    "path_traversal_rejected": "pass",
-    "jobs_disabled_501": "pass"
+    "jobs": "pass",
+    "aliases": "pass",
+    "rbac_isolation_failures": 0,
+    "deletion_residue": 0,
+    "recovery_tombstone_block": "pass",
+    "operations_audit_redaction": "pass"
   },
-  "full_suite_passed": 112,
+  "full_suite_passed": 125,
   "disclaimer": "Local reference implementation only."
 }

@@ -11,6 +11,7 @@ from groundedvn.adapters.local_files import LocalFileSourceStore
 from groundedvn.domain.errors import TombstoneError, ValidationError
 from groundedvn.domain.models import (
     IndexManifest,
+    IndexStateEvent,
     LocalIngestionRecord,
     SourceRevision,
     chunker_config_sha256,
@@ -250,6 +251,24 @@ class IngestService:
 
         revision.status = "verified"
         await self.metadata.save_revision(revision)
+        await self.metadata.append_index_state(
+            IndexStateEvent(
+                index_version=index_version,
+                state="verified",
+                observed_at=utcnow(),
+                reason="verification passed",
+                actor_id="system",
+            )
+        )
+
+        if self.config.aliases.enabled:
+            # S4-ALIASES: leave candidate verified; activation is a separate step.
+            record.status = "verified"
+            record.index_version = index_version
+            record.finished_at = utcnow()
+            await self.metadata.save_local_ingestion(record)
+            return manifest
+
         await self.metadata.publish_verified_snapshot(
             workspace_id,
             index_version,
