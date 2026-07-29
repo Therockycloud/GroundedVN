@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "kind": "stage-2a-pipeline-freeze",
+  "status": "frozen",
+  "pipelineFreezeCommit": "b266c9aa3051d85f896608187b83c064520976b0",
+  "frozenAt": "2026-07-29T07:03:58Z",
+  "selected": {
+    "retriever": "R0",
+    "answer": "A0",
+    "rerankerPromoted": false,
+    "generatorPromoted": false
+  },
+  "corpus": {
+    "documents": 40,
+    "approvedDevCases": 72,
+    "sealedTestCases": 0,
+    "suiteId": "groundedvn-bilingual-v1-dev",
+    "documentsSha256": "5fab1a8435050102dbadff5651b22f1c6fe55473b564b8f1595dc633a8c3c4fd",
+    "casesDevSha256": "902698bd2f559cf0176beb4069b836d5c1ca8cc936b3d3d8c497d9501de620ac",
+    "suiteManifestSha256": "4e44732156701f3917b626877031069f9a5f34d374d8d6eb8b13c47ee4762608"
+  },
+  "pins": {
+    "blueprintSha256": "8d429e1339187d1ca64fdb39c04881f344e72289d7f531d4d13ed1a12c7fcc54",
+    "previousGateReceipt": "docs/gates/stage-1.yaml",
+    "previousGateReceiptSha256": "cda8f08d68da237464cde8ac90acab5de8e5d4194c018f45f473553f24371a78",
+    "ragConfigSha256": "c19bdfbbceea66971ef4a52917712dc896811497d46702ef653b8736ba63fa95",
+    "rerankerExperimentSha256": "7656f347c7bf29d506f35e5f8b5416178910e94a7d83f9095da4e73160dd16d6",
+    "ragExperimentSha256": "0f4cd992f7a2501f2b2f6b801f7d5ad25ae9a46f199f2889c8bff32c98e7be3e",
+    "baselineConfigSha256": "4353070504e56fca585592992d4dc8346ef527abd99ffca4638bca3f135a8680",
+    "modelRegistrySha256": "5a33b9dc8d236f898ba12d15225190437dbb230859d6ec8861ed15ff745009ca",
+    "promptVersion": "groundedvn-rag-prompt-v1",
+    "embedding": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2@e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "rerankerCandidate": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1@1427fd652930e4ba29e8149678df786c240d8825",
+    "generatorCandidate": "qwen2.5:1.5b@65ec06548149"
+  },
+  "permittedPostFreezePaths": [
+    "data/groundedvn_bilingual_v1/cases.test.jsonl",
+    "data/groundedvn_bilingual_v1/manifest.json",
+    "data/manifests/**",
+    "PROJECT_STATE.md",
+    "evidence/**",
+    "docs/gates/**"
+  ],
+  "nextHumanSteps": [
+    "Author/review/approve 48 test cases (8 per case_type).",
+    "Seal with: uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1 --seal-test --pipeline-freeze-commit b266c9aa3051d85f896608187b83c064520976b0",
+    "Do not change code/config/models/prompts after first test access."
+  ]
+}
