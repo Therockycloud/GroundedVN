@@ -1,60 +1,76 @@
 # GroundedVN
 
-Local-first Vietnamese/English grounded retrieval baseline.
+Local-first **Vietnamese/English grounded Q&A** system: workspace-bounded retrieval, exact structural citations, calibrated abstention, and Stage 4 operations (jobs, aliases, RBAC, deletion, recovery).
 
-Stage 0 delivers a reproducible lexical BM25 (`R0`) pipeline, bilingual pilot
-fixtures, evaluation plumbing, and local purge/tombstones — without FastAPI,
-Qdrant, dense embeddings, LLMs, or PDF.
+Primary identity of the builder: **Phạm Hoàng Hải** (Mighty Raccoon). The résumé signal is senior applied-AI discipline — evaluation gates, security boundaries, and recoverable operations — not a chat demo.
 
-## Requirements
+## Problem
 
-- Python 3.12
-- [uv](https://github.com/astral-sh/uv)
+Answer questions **only** from an authorized document workspace. Prefer abstention over fluent hallucination. Keep PII and credentials out of logs. Prove retrieval quality with bilingual, adversarial evaluation — never with invented Vietnamese public benchmarks.
 
-## Setup
+## Architecture (Stage 4)
+
+```text
+FastAPI (loopback-first)
+  ├── Ingest / search / answer / delete / jobs
+  ├── LocalFileSourceStore + metadata (SQLite → Postgres path)
+  ├── HybridIndexFacade (lexical BM25 · dense · RRF hybrid · optional rerank)
+  ├── Context selector + abstention policy
+  ├── Extractive A0 or local provider-neutral generation (citations server-built)
+  ├── Workspace auth + route_action RBAC
+  ├── Qdrant alias drills · verified deletion · backup/canary recovery
+  └── Tracing / redacted logs / SLO + audit reports
+```
+
+Complexity is gated: durable multi-writer orchestration and cloud defaults enter only after measured triggers (see Stage 4 ADRs).
+
+## Sealed stages
+
+| Stage | Outcome |
+|---|---|
+| 0 | Lexical BM25 baseline, bilingual pilot fixtures, purge/tombstones |
+| 1 | Deterministic ingest, hybrid retrieval, evidence-only search API |
+| 2A/2B | Rerank + generation candidates; frozen test run; citation/abstention gates |
+| 3 | Operable release path: auth, rate/cost, injection suite, demo API |
+| 4 | JOBS · ALIASES · RBAC · DELETION · RECOVERY · OPERATIONS — all sealed |
+
+Current state: `STAGE_4_FULL_COMPLETE` — see `PROJECT_STATE.md` and `docs/gates/stage-4-reviewed.yaml`. Full suite: **128 passed**.
+
+## Quick start
 
 ```bash
 uv sync --frozen
-```
-
-If `uv.lock` is being created for the first time:
-
-```bash
-uv sync --group dev
-```
-
-## Stage 0 commands
-
-```bash
-uv sync --frozen
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy src evaluation
-uv run pytest tests/unit tests/contract tests/evaluation -q
-uv run python scripts/verify_dataset.py --suite groundedvn-bilingual-v1-pilot
-uv run python scripts/prepare_miracl_en.py --mode pooled-rerank
-uv run python scripts/benchmark.py --config configs/baseline.yaml
-```
-
-Or: `make stage0`
-
-## CLI
-
-```bash
+make stage0   # or: uv run pytest -q
 uv run groundedvn ingest path/to/file.md
 uv run groundedvn search "câu hỏi"
 uv run groundedvn evaluate --config configs/baseline.yaml
-uv run groundedvn verify-data --suite groundedvn-bilingual-v1-pilot
 ```
 
-## Data notes
+Production-local compose (when configured):
 
-- Pilot pack: 12 fictional documents, 36 draft cases (`review_status=pending`).
-- Pending/rejected rows are **excluded from scoring**. Human bilingual review is
-  required before any case is marked `approved`.
-- MIRACL-en pooled-rerank is optional and non-blocking. The default Stage 0 path
-  records `diagnostic_unavailable` without downloading the full corpus.
-- Test-split access is denied by default.
+```bash
+docker compose up --build
+```
+
+## Evaluation discipline
+
+- Project-authored bilingual suites under `evaluation/` — pending/rejected cases excluded from scoring.
+- MIRACL-en pooled-rerank is optional/diagnostic; default path may record `diagnostic_unavailable`.
+- Test-split access is denied until a sealed freeze commit.
+- Public claims must cite packets under `evidence/groundedvn-stage-*`.
+
+## Security & privacy
+
+- Workspace boundary enforced on every retrieval branch.
+- Prompt-injection suite before operable release.
+- No biometric/face data in this repository.
+- See `SECURITY.md`, `docs/threat-model.md`, `docs/data-retention.md`.
+
+## Limitations (honest)
+
+- Local-first portfolio system; not a multi-tenant SaaS claim.
+- Generation quality depends on the selected local provider; cloud tags are forbidden by default config.
+- Stage 4 extensions are sealed for the named IDs only — further complexity needs a new ADR.
 
 ## License
 
