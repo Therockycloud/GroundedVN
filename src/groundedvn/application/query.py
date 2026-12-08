@@ -172,9 +172,24 @@ class QueryService:
         t0 = time.perf_counter()
         try:
             if resolved_mode == "extractive":
+                scorer = getattr(self._reranker, "score_pairs", None)
                 draft = extractive_draft(
-                    query=request.query, answer_language=lang, evidence=evidence
+                    query=request.query,
+                    answer_language=lang,
+                    evidence=evidence,
+                    scorer=scorer,
+                    min_score=self.config.abstention.min_sentence_score,
                 )
+                if not draft.claims:
+                    return abstained_response(
+                        request_id=request_id,
+                        reason="insufficient_evidence",
+                        evidence=evidence,
+                        answer_language=lang,
+                        index_version=search.index_version,
+                        pipeline_version=self.config.pipeline_version,
+                        timings_ms=timings,
+                    )
                 model_id = "groundedvn-extractive-a0"
                 model_revision = "deterministic"
             else:

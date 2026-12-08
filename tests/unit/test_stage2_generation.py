@@ -133,3 +133,29 @@ def test_extractive_a0_draft() -> None:
     assert material.ok
     assert material.answer
     assert material.citations
+
+
+def test_extractive_skips_headings_and_picks_sentence() -> None:
+    text = "# Onboarding\n\nEffective: 2026-01-15\nRequired course code is SAFE-ORIENT-01.\n"
+    hit = _hit("chk_" + "i" * 24, text)
+    draft = extractive_draft(query="required course code", answer_language="en", evidence=[hit])
+    assert draft.claims[0].text == "Required course code is SAFE-ORIENT-01."
+
+
+def test_extractive_merges_faq_question_with_answer() -> None:
+    text = "Hỏi: Tải trọng tối đa bao nhiêu?\nĐáp: 8 kg.\n"
+    hit = _hit("chk_" + "j" * 24, text)
+    draft = extractive_draft(query="tải trọng tối đa", answer_language="vi", evidence=[hit])
+    assert draft.claims[0].text.endswith("Đáp: 8 kg.")
+
+
+def test_extractive_scorer_below_floor_abstains() -> None:
+    hit = _hit("chk_" + "k" * 24, "Required course code is SAFE-ORIENT-01.")
+
+    def scorer(_q: str, texts: list[str]) -> list[float]:
+        return [-5.0 for _ in texts]
+
+    draft = extractive_draft(
+        query="stock price", answer_language="en", evidence=[hit], scorer=scorer, min_score=-1.0
+    )
+    assert draft.claims == []

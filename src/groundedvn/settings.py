@@ -67,6 +67,8 @@ class AbstentionSettings(BaseModel):
     min_evidence_hits: int = 1
     min_top_score: float = 0.0
     min_quote_code_points: int = 12
+    # Sentence-level cross-encoder floor for extractive answers; None disables it.
+    min_sentence_score: float | None = None
 
 
 class QdrantSettings(BaseModel):

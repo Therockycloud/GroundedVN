@@ -24,6 +24,9 @@ class FakeReranker:
     model_id = "groundedvn-fake-reranker-v1"
     model_revision = "deterministic"
 
+    def score_pairs(self, query: str, texts: list[str]) -> list[float]:
+        return [_overlap_score(query, t) for t in texts]
+
     async def rerank(self, query: str, hits: list[SearchHit], limit: int) -> list[SearchHit]:
         scored: list[tuple[float, SearchHit]] = []
         for hit in hits:
@@ -55,6 +58,11 @@ class CrossEncoderReranker:
             max_length=max_length,
             trust_remote_code=False,
         )
+
+    def score_pairs(self, query: str, texts: list[str]) -> list[float]:
+        if not texts:
+            return []
+        return [float(s) for s in self._model.predict([(query, t) for t in texts])]
 
     async def rerank(self, query: str, hits: list[SearchHit], limit: int) -> list[SearchHit]:
         if not hits:
