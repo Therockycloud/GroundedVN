@@ -2,8 +2,6 @@
 
 Local-first **Vietnamese/English grounded Q&A** system: workspace-bounded retrieval, exact structural citations, calibrated abstention, and Stage 4 operations (jobs, aliases, RBAC, deletion, recovery).
 
-Primary identity of the builder: **Phạm Hoàng Hải** (Mighty Raccoon). The résumé signal is senior applied-AI discipline — evaluation gates, security boundaries, and recoverable operations — not a chat demo.
-
 ## Problem
 
 Answer questions **only** from an authorized document workspace. Prefer abstention over fluent hallucination. Keep PII and credentials out of logs. Prove retrieval quality with bilingual, adversarial evaluation — never with invented Vietnamese public benchmarks.
@@ -66,7 +64,7 @@ docker compose up --build
 - No biometric/face data in this repository.
 - See `SECURITY.md`, `docs/threat-model.md`, `docs/data-retention.md`.
 
-## Limitations (honest)
+## Limitations
 
 - Local-first portfolio system; not a multi-tenant SaaS claim.
 - Generation quality depends on the selected local provider; cloud tags are forbidden by default config.
