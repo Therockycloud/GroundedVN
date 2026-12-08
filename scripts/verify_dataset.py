@@ -44,9 +44,7 @@ def seal_test(*, suite: str, pipeline_freeze_commit: str | None) -> dict[str, ob
         return {
             "suite_id": suite,
             "passed": False,
-            "failures": [
-                "seal-test is default-deny until --pipeline-freeze-commit is provided"
-            ],
+            "failures": ["seal-test is default-deny until --pipeline-freeze-commit is provided"],
             "sealed": False,
         }
     # Prove commit exists; do not author test rows here.
@@ -107,9 +105,7 @@ def main() -> int:
             suite=_normalize_suite(args.suite),
             pipeline_freeze_commit=args.pipeline_freeze_commit,
         )
-        out = args.output or (
-            ROOT / "artifacts/private/evidence/stage-2a/seal-test-denied.json"
-        )
+        out = args.output or (ROOT / "artifacts/private/evidence/stage-2a/seal-test-denied.json")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(report, indent=2))

@@ -12,9 +12,8 @@ from __future__ import annotations
 
 import io
 import signal
-import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 _MAX_BYTES = 20 * 1024 * 1024  # 20 MiB
 _MAX_PAGES = 100
@@ -61,9 +60,7 @@ def parse_pdf(
 
     # 2. Size check (before allocation)
     if len(data) > max_bytes:
-        raise PdfParseError(
-            f"PDF size {len(data):,} bytes exceeds limit {max_bytes:,} bytes"
-        )
+        raise PdfParseError(f"PDF size {len(data):,} bytes exceeds limit {max_bytes:,} bytes")
     if len(data) == 0:
         raise PdfParseError("PDF data is empty")
 
@@ -75,16 +72,13 @@ def parse_pdf(
 
     text_parts: list[str] = []
     try:
-        with _timeout(max_seconds):
-            with pdfplumber.open(io.BytesIO(data)) as pdf:
-                n_pages = len(pdf.pages)
-                if n_pages > max_pages:
-                    raise PdfParseError(
-                        f"PDF has {n_pages} pages, exceeds limit {max_pages}"
-                    )
-                for page in pdf.pages:
-                    page_text = page.extract_text() or ""
-                    text_parts.append(page_text)
+        with _timeout(max_seconds), pdfplumber.open(io.BytesIO(data)) as pdf:
+            n_pages = len(pdf.pages)
+            if n_pages > max_pages:
+                raise PdfParseError(f"PDF has {n_pages} pages, exceeds limit {max_pages}")
+            for page in pdf.pages:
+                page_text = page.extract_text() or ""
+                text_parts.append(page_text)
     except PdfParseError:
         raise
     except Exception as exc:
@@ -106,8 +100,6 @@ def validate_pdf_upload(
             f"Declared content type {declared_content_type!r} is not application/pdf"
         )
     if len(data) > max_bytes:
-        raise PdfParseError(
-            f"Upload size {len(data):,} bytes exceeds {max_bytes:,} byte limit"
-        )
+        raise PdfParseError(f"Upload size {len(data):,} bytes exceeds {max_bytes:,} byte limit")
     if len(data) < 5 or data[:5] != b"%PDF-":
         raise PdfParseError("Data does not start with PDF magic bytes (%PDF-)")

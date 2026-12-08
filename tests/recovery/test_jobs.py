@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
+from groundedvn.jobs.models import MAX_ATTEMPTS
 from groundedvn.jobs.recovery import worker_crash_drill
 from groundedvn.jobs.store import JobStore
-from groundedvn.jobs.worker import IngestExecutor, JobWorker, WorkerCrash
-from groundedvn.jobs.models import MAX_ATTEMPTS
-
+from groundedvn.jobs.worker import IngestExecutor, JobWorker
 
 WS = "wsp_01JGVN0BASE000000000000001"
 
@@ -118,9 +116,7 @@ def test_retry_then_dead_letter(store: JobStore, content_file: tuple[Path, bytes
     assert store.count_active_jobs_for_content(WS, job.content_sha256) == 0
 
 
-def test_validation_failure_is_non_retryable(
-    store: JobStore, tmp_path: Path
-) -> None:
+def test_validation_failure_is_non_retryable(store: JobStore, tmp_path: Path) -> None:
     missing = tmp_path / "missing.txt"
     worker = JobWorker(store, worker_id="w-val", lease_seconds=30)
     job, _ = worker.enqueue(
@@ -154,8 +150,8 @@ def test_operator_requeue_dead_letter(store: JobStore, content_file: tuple[Path,
             break
         if final and final.state == "RETRY_WAIT":
             with store._session() as session:
-                from groundedvn.jobs.store import JobRow
                 from groundedvn.domain.models import utcnow
+                from groundedvn.jobs.store import JobRow
 
                 row = session.get(JobRow, job.job_id)
                 assert row is not None

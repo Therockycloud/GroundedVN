@@ -40,6 +40,7 @@ PROFILES: dict[str, dict[str, Any]] = {
 def _run_request(endpoint: str, payload: dict[str, Any], timeout: float = 5.0) -> dict[str, Any]:
     try:
         import httpx
+
         start = time.perf_counter()
         r = httpx.post(endpoint, json=payload, timeout=timeout)
         latency = time.perf_counter() - start

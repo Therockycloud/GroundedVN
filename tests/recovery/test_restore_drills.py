@@ -10,7 +10,11 @@ from groundedvn.adapters.local_files import LocalFileSourceStore
 from groundedvn.adapters.sqlite import SqliteStore
 from groundedvn.application.ingest import IngestService
 from groundedvn.domain.errors import ConflictError
-from groundedvn.recovery.backup import canary_verify_restored_index, create_backup, restore_active_index
+from groundedvn.recovery.backup import (
+    canary_verify_restored_index,
+    create_backup,
+    restore_active_index,
+)
 from groundedvn.settings import BaselineConfig, PathSettings, RecoverySettings
 
 WS = "wsp_01JGVN0BASE000000000000001"

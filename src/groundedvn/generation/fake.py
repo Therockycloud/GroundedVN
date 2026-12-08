@@ -21,6 +21,4 @@ class FakeGenerator:
         timeout_seconds: float,
     ) -> DraftAnswer:
         _ = timeout_seconds
-        return extractive_draft(
-            query=query, answer_language=answer_language, evidence=evidence
-        )
+        return extractive_draft(query=query, answer_language=answer_language, evidence=evidence)

@@ -314,7 +314,7 @@ class QdrantIndexStore:
         prior = self._alias_active.get(workspace_id)
         ops: list[qm.AliasOperations] = []
         if prior:
-            prior_collection = self._collection_name(prior)
+            self._collection_name(prior)
             ops.append(
                 qm.DeleteAliasOperation(
                     delete_alias=qm.DeleteAlias(alias_name=alias),

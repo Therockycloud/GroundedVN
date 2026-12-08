@@ -723,7 +723,7 @@ def _run_retrieval_with_optional_rerank(
     else:
         config.reranker.enabled = False
 
-    manifest = load_manifest(manifest_path)
+    load_manifest(manifest_path)
     documents = {d.document_id: d for d in load_documents(pack_dir)}
     approved_cases = load_cases(pack_dir=pack_dir, split=split, approved_only=True)
     all_dev = load_cases(pack_dir=pack_dir, split=split, approved_only=False)
@@ -1010,16 +1010,16 @@ def run_stage2_rag_experiment(
     split: str,
     output_dir: Path,
 ) -> dict[str, Any]:
-    from groundedvn.domain.models import QueryRequest
-    from groundedvn.generation.abstention import calibrate_threshold, score_hits
-    from groundedvn.generation.fake import FakeGenerator
-    from groundedvn.generation.ollama import OllamaGenerator
-    from groundedvn.retrieval.rerank import FakeReranker, build_reranker
     from evaluation.metrics.answer import (
         aggregate_answer_metrics,
         passes_a1_gates,
         score_answer_case,
     )
+    from groundedvn.domain.models import QueryRequest
+    from groundedvn.generation.abstention import calibrate_threshold, score_hits
+    from groundedvn.generation.fake import FakeGenerator
+    from groundedvn.generation.ollama import OllamaGenerator
+    from groundedvn.retrieval.rerank import FakeReranker, build_reranker
 
     if split == "test":
         raise SplitDeniedError("test split access is denied for default evaluation")

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -127,9 +126,7 @@ class PostgresStore:
         _check_loopback_dsn(dsn)
         self.engine = create_engine(dsn, pool_pre_ping=True, future=True)
         PgBase.metadata.create_all(self.engine)
-        self._session_factory = sessionmaker(
-            self.engine, expire_on_commit=False, class_=Session
-        )
+        self._session_factory = sessionmaker(self.engine, expire_on_commit=False, class_=Session)
         self._bm25_cache: dict[str, BM25Index] = {}
 
     def _session(self) -> Session:
@@ -358,9 +355,7 @@ class PostgresStore:
     ) -> None:
         with self._session() as session:
             session.execute(
-                delete(PgChunkRow).where(
-                    PgChunkRow.index_version == manifest.index_version
-                )
+                delete(PgChunkRow).where(PgChunkRow.index_version == manifest.index_version)
             )
             for chunk in chunks:
                 session.add(

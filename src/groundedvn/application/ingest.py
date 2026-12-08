@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-
 from typing import Any
 
 from groundedvn.adapters.local_files import LocalFileSourceStore

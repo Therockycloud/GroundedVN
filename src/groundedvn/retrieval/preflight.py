@@ -110,14 +110,17 @@ def run_preflight(
     human = False
     if any("4B-8B requires" in r for r in reasons):
         human = True
-    if model_ids and any(
-        int(load_registry_entry(registry_path, model_id=mid).get("downloadBytes", 0)) > 1024**3
-        for mid in model_ids
+    if (
+        model_ids
+        and any(
+            int(load_registry_entry(registry_path, model_id=mid).get("downloadBytes", 0)) > 1024**3
+            for mid in model_ids
+        )
+        and download_gib > float(limits["unapproved_download_gib"])
     ):
         # Single artifact >1 GiB is a soft flag but Stage 2A allows ≤5 GiB cumulative.
-        if download_gib > float(limits["unapproved_download_gib"]):
-            human = True
-            reasons.append("single artifact exceeds 1 GiB")
+        human = True
+        reasons.append("single artifact exceeds 1 GiB")
     if model_ids and not within and not approved_download:
         human = True
         reasons.append("cumulative download would exceed stage unapproved budget")

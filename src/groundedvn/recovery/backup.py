@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from groundedvn.domain.errors import ConflictError, ValidationError
 from groundedvn.domain.models import IndexManifest
@@ -38,7 +39,7 @@ def create_backup(
     rpo_hours: int = 24,
 ) -> BackupManifest:
     backup_root.mkdir(parents=True, exist_ok=True)
-    backup_id = f"bak_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    backup_id = f"bak_{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     dest = backup_root / backup_id
     dest.mkdir(parents=True, exist_ok=False)
     meta_dest = dest / "metadata.sqlite3"
@@ -56,7 +57,7 @@ def create_backup(
         paths["indexes"] = str(indexes_dest)
     manifest = BackupManifest(
         backup_id=backup_id,
-        created_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         workspace_id=workspace_id,
         active_index_version=active_index_version,
         source_revision_ids=list(source_revision_ids),

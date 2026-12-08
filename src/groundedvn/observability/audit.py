@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +29,7 @@ class RedactedAuditLog:
     def write(self, event_type: str, **fields: Any) -> dict[str, Any]:
         safe = {k: v for k, v in fields.items() if k.lower() not in self.FORBIDDEN}
         record = {
-            "ts": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "ts": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "event": event_type,
             **safe,
         }

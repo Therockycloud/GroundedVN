@@ -227,9 +227,13 @@ class Settings(BaseSettings):
             # Map production-local flat keys into nested models
             if "metadata_backend" in raw and "metadata" not in raw:
                 raw["metadata"] = {"backend": raw.pop("metadata_backend")}
-            if "auth" in raw and isinstance(raw["auth"], dict):
-                if "required" not in raw["auth"] and "token_ttl_seconds" in raw["auth"]:
-                    raw["auth"].setdefault("required", False)
+            if (
+                "auth" in raw
+                and isinstance(raw["auth"], dict)
+                and "required" not in raw["auth"]
+                and "token_ttl_seconds" in raw["auth"]
+            ):
+                raw["auth"].setdefault("required", False)
             config = BaselineConfig.model_validate(raw)
         else:
             config = BaselineConfig()

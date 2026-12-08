@@ -6,7 +6,6 @@ import pytest
 
 from groundedvn.ingestion.parsers.pdf import PdfParseError, parse_pdf, validate_pdf_upload
 
-
 _MINIMAL_PDF = (
     b"%PDF-1.4\n"
     b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
@@ -67,7 +66,6 @@ def test_parse_page_limit() -> None:
     # We test the validation logic directly with a mock-like check
     # (building a real 101-page PDF inline is impractical; test the guard path)
     import unittest.mock as mock
-    import pdfplumber
 
     fake_pages = [mock.MagicMock() for _ in range(101)]
     for p in fake_pages:

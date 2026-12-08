@@ -24,8 +24,8 @@ from groundedvn.application.query import QueryService
 from groundedvn.domain.errors import ConflictError, GroundedVNError, NotFoundError, ValidationError
 from groundedvn.domain.models import QueryRequest, SearchFilters, SearchRequest, new_ulid
 from groundedvn.jobs.deletion_executor import enqueue_deletion
-from groundedvn.jobs.store import JobStore
 from groundedvn.jobs.staging import stage_async_upload
+from groundedvn.jobs.store import JobStore
 from groundedvn.jobs.worker import JobWorker
 from groundedvn.observability.audit import RedactedAuditLog
 from groundedvn.retrieval.dense import EmbeddingEncoder, HashingEmbedder
@@ -582,7 +582,10 @@ def create_app(
         job = st.job_store.get(job_id)
         if job is None or job.workspace_id != workspace_id:
             raise HTTPException(status_code=404, detail="async deletion job not found")
-        return {"job": job.model_dump(mode="json"), "steps": [s.model_dump(mode="json") for s in st.job_store.list_steps(job_id)]}
+        return {
+            "job": job.model_dump(mode="json"),
+            "steps": [s.model_dump(mode="json") for s in st.job_store.list_steps(job_id)],
+        }
 
     @app.post("/v1/workspaces/{workspace_id}/documents", status_code=201)
     async def upload_document(

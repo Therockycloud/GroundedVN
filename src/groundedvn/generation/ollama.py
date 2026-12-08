@@ -53,9 +53,7 @@ class OllamaGenerator:
         evidence: list[SearchHit],
         timeout_seconds: float,
     ) -> DraftAnswer:
-        messages = build_messages(
-            query=query, answer_language=answer_language, evidence=evidence
-        )
+        messages = build_messages(query=query, answer_language=answer_language, evidence=evidence)
         payload = {
             "model": self.model_id,
             "messages": messages,
@@ -121,7 +119,5 @@ def parse_draft_answer(
                 )
             )
         if claim_text and props:
-            claims.append(
-                DraftClaim(claim_id=claim_id, text=claim_text, proposed_citations=props)
-            )
+            claims.append(DraftClaim(claim_id=claim_id, text=claim_text, proposed_citations=props))
     return DraftAnswer(answer_language=lang, claims=claims)

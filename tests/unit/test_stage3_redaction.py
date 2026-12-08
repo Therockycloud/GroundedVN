@@ -45,13 +45,15 @@ def test_redact_text_always_sentinel() -> None:
 
 
 def test_redact_non_sensitive_field_preserved() -> None:
-    result = redact({
-        "workspace_id": "wsp_A",
-        "document_id": "doc_B",
-        "revision_id": "rev_C",
-        "status": "active",
-        "chunk_count": 42,
-    })
+    result = redact(
+        {
+            "workspace_id": "wsp_A",
+            "document_id": "doc_B",
+            "revision_id": "rev_C",
+            "status": "active",
+            "chunk_count": 42,
+        }
+    )
     assert result["workspace_id"] == "wsp_A"
     assert result["document_id"] == "doc_B"
     assert result["chunk_count"] == 42

@@ -10,7 +10,13 @@ from fastapi.testclient import TestClient
 from groundedvn.api.app import build_state, create_app
 from groundedvn.jobs.ingest_executor import build_ingest_executor
 from groundedvn.jobs.worker import JobWorker
-from groundedvn.settings import ApiSettings, AuthSettings, BaselineConfig, JobsSettings, PathSettings
+from groundedvn.settings import (
+    ApiSettings,
+    AuthSettings,
+    BaselineConfig,
+    JobsSettings,
+    PathSettings,
+)
 
 WS = "wsp_01JGVN0BASE000000000000001"
 

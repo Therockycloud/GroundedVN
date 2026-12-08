@@ -7,7 +7,6 @@ from typing import Any
 
 from groundedvn.domain.models import SearchHit
 
-
 _TOKEN = re.compile(r"\w+", re.UNICODE)
 
 
@@ -32,9 +31,7 @@ class FakeReranker:
         scored.sort(key=lambda item: (-item[0], item[1].fused_rank, item[1].chunk_id))
         out: list[SearchHit] = []
         for rank, (score, hit) in enumerate(scored[:limit], start=1):
-            out.append(
-                hit.model_copy(update={"fused_rank": rank, "rerank_score": float(score)})
-            )
+            out.append(hit.model_copy(update={"fused_rank": rank, "rerank_score": float(score)}))
         return out
 
 
@@ -70,9 +67,7 @@ class CrossEncoderReranker:
         )
         out: list[SearchHit] = []
         for rank, (hit, score) in enumerate(ranked[:limit], start=1):
-            out.append(
-                hit.model_copy(update={"fused_rank": rank, "rerank_score": float(score)})
-            )
+            out.append(hit.model_copy(update={"fused_rank": rank, "rerank_score": float(score)}))
         return out
 
 

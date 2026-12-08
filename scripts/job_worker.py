@@ -27,7 +27,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="GroundedVN S4-JOBS worker")
     parser.add_argument("--worker-id", default="worker-local-1")
     parser.add_argument("--once", action="store_true", help="Process at most one job then exit")
-    parser.add_argument("--poll", type=float, default=0.0, help="Poll interval seconds (0=exit when idle)")
+    parser.add_argument(
+        "--poll", type=float, default=0.0, help="Poll interval seconds (0=exit when idle)"
+    )
     parser.add_argument("--config", default="configs/production-local.yaml")
     parser.add_argument(
         "--dsn",

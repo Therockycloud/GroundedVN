@@ -14,8 +14,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 TokenScope = Literal["ingest", "query", "admin", "read_only"]
@@ -75,7 +75,7 @@ class LocalTokenStore:
         """Generate a token, store its hash, and return the plaintext."""
         token = generate_token()
         token_hash = hash_token(token)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_at = now + timedelta(seconds=ttl_seconds) if ttl_seconds is not None else None
         self._tokens[token_hash] = TokenRecord(
             token_hash=token_hash,
@@ -111,9 +111,8 @@ class LocalTokenStore:
             return None
         if required_scope not in record.scopes:
             return None
-        if record.expires_at is not None:
-            if datetime.now(timezone.utc) > record.expires_at:
-                return None
+        if record.expires_at is not None and datetime.now(UTC) > record.expires_at:
+            return None
         return record
 
     def revoke(self, token: str) -> bool:
@@ -157,6 +156,8 @@ def build_cors_allow_list(extra_origins: list[str] | None = None) -> list[str]:
         if "*" in origin:
             raise ValueError(f"wildcard CORS origin is forbidden: {origin!r}")
         if not origin.startswith(("http://127.", "http://localhost", "https://")):
-            raise ValueError(f"non-loopback non-HTTPS CORS origin requires explicit approval: {origin!r}")
+            raise ValueError(
+                f"non-loopback non-HTTPS CORS origin requires explicit approval: {origin!r}"
+            )
         allowed.add(origin)
     return sorted(allowed)

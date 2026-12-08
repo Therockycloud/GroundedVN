@@ -47,11 +47,7 @@ def calibrate_threshold(
                 fn += 1
         precision = tp / (tp + fp) if (tp + fp) else 0.0
         recall = tp / (tp + fn) if (tp + fn) else 0.0
-        f1 = (
-            0.0
-            if precision + recall == 0
-            else 2 * precision * recall / (precision + recall)
-        )
+        f1 = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
         if f1 > best_f1:
             best_f1 = f1
             best_t = threshold

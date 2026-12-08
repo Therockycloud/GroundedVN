@@ -117,8 +117,9 @@ def test_parse_draft_answer_json() -> None:
     hit = _hit("chk_" + "g" * 24, "Yellow key serial prefix is NA-YK.")
     content = (
         '{"answer_language":"en","claims":[{"claim_id":"c1","text":"Yellow key serial '
-        'prefix is NA-YK.","proposed_citations":[{"chunk_id":"%s","quote_start_in_chunk":0,'
-        '"quote_end_in_chunk":34}]}]}' % hit.chunk_id
+        'prefix is NA-YK.","proposed_citations":['
+        f'{{"chunk_id":"{hit.chunk_id}","quote_start_in_chunk":0,'
+        '"quote_end_in_chunk":34}]}]}'
     )
     draft = parse_draft_answer(content, answer_language="en", evidence=[hit])
     assert draft.claims[0].text.startswith("Yellow key")

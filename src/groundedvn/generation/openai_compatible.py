@@ -14,10 +14,9 @@ from __future__ import annotations
 
 import json
 import threading
-import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 
 class RemoteGenerationDisabled(Exception):
@@ -45,14 +44,13 @@ _KNOWN_PRICING_REFS: set[str] = {
 
 def validate_pricing_ref(ref: str) -> None:
     if ref not in _KNOWN_PRICING_REFS:
-        raise ConsentError(
-            f"Unknown pricing ref {ref!r}. Accepted: {sorted(_KNOWN_PRICING_REFS)}"
-        )
+        raise ConsentError(f"Unknown pricing ref {ref!r}. Accepted: {sorted(_KNOWN_PRICING_REFS)}")
 
 
 # ---------------------------------------------------------------------------
 # Budget ledger (file-backed, thread-safe)
 # ---------------------------------------------------------------------------
+
 
 class BudgetLedger:
     """Atomic daily/monthly budget ledger backed by a JSON file.
@@ -88,10 +86,10 @@ class BudgetLedger:
         tmp.replace(self.ledger_path)
 
     def _today(self) -> str:
-        return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        return datetime.now(UTC).strftime("%Y-%m-%d")
 
     def _month(self) -> str:
-        return datetime.now(timezone.utc).strftime("%Y-%m")
+        return datetime.now(UTC).strftime("%Y-%m")
 
     def reserve(self, tokens: int) -> None:
         """Atomically reserve *tokens*. Raises BudgetExceeded if limit would be breached."""
@@ -123,6 +121,7 @@ class BudgetLedger:
 # ---------------------------------------------------------------------------
 # Remote generator
 # ---------------------------------------------------------------------------
+
 
 class OpenAICompatibleGenerator:
     """Calls a remote OpenAI-compatible API with strict opt-in and budget control.

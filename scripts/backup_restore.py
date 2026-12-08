@@ -11,7 +11,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from groundedvn.recovery.backup import create_backup, restore_active_index
-from groundedvn.settings import Settings
 
 
 def main() -> int:

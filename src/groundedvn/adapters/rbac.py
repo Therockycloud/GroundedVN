@@ -90,7 +90,9 @@ class WorkspaceRegistry:
         return action in ROLE_ACTIONS[member.role]
 
     def list_workspaces_for(self, principal_id: str) -> list[str]:
-        return sorted({m.workspace_id for m in self.members.values() if m.principal_id == principal_id})
+        return sorted(
+            {m.workspace_id for m in self.members.values() if m.principal_id == principal_id}
+        )
 
 
 def route_action(path: str, method: str) -> str:
@@ -100,9 +102,7 @@ def route_action(path: str, method: str) -> str:
     if method == "POST":
         if "/async-deletions" in path:
             return "delete"
-        if "/async-ingestions" in path or (
-            "/documents" in path and "/async" not in path
-        ):
+        if "/async-ingestions" in path or ("/documents" in path and "/async" not in path):
             return "upload"
         if "/indexes/" in path and path.rstrip("/").endswith("/activate"):
             return "activate_index"
@@ -110,9 +110,8 @@ def route_action(path: str, method: str) -> str:
             return "activate_index"
         if "/search" in path or "/answer" in path or "/query" in path:
             return "query"
-    if method == "GET":
-        if "/async-ingestions" in path or "/async-deletions" in path:
-            return "view_docs"
+    if method == "GET" and ("/async-ingestions" in path or "/async-deletions" in path):
+        return "view_docs"
     return "query" if method in {"GET", "POST"} else "view_docs"
 
 

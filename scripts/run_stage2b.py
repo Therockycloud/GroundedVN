@@ -19,8 +19,7 @@ import json
 import sys
 import tempfile
 import time
-import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,9 +29,7 @@ if str(ROOT) not in sys.path:
 
 import yaml
 
-REQUIRED_PHRASE = (
-    "GROUNDEDVN STAGE 2A APPROVED. Authorize the one-time Stage 2B test run."
-)
+REQUIRED_PHRASE = "GROUNDEDVN STAGE 2A APPROVED. Authorize the one-time Stage 2B test run."
 PIPELINE_FREEZE_COMMIT = "b266c9aa3051d85f896608187b83c064520976b0"
 STAGE_2A_GATE_PATH = ROOT / "docs/gates/stage-2a.yaml"
 SUITE_MANIFEST_PATH = ROOT / "data/manifests/groundedvn-bilingual-v1.json"
@@ -73,7 +70,9 @@ def verify_preconditions() -> dict[str, str]:
 
     ledger = yaml.safe_load(LEDGER_PATH.read_text())
     if ledger["status"] != "STARTED":
-        abort(f"consumption ledger status is {ledger['status']} — v1 initial release already consumed")
+        abort(
+            f"consumption ledger status is {ledger['status']} — v1 initial release already consumed"
+        )
     if ledger["approvalPhrase"] != REQUIRED_PHRASE:
         abort("ledger phrase mismatch")
 
@@ -83,7 +82,7 @@ def verify_preconditions() -> dict[str, str]:
 def run_stage2b() -> int:
     print("=== Stage 2B: verifying preconditions ===")
     ctx = verify_preconditions()
-    gate = ctx["gate"]
+    ctx["gate"]
     ledger = ctx["ledger"]
     consumption_id = ledger["test_consumption_id"]
 
@@ -99,7 +98,6 @@ def run_stage2b() -> int:
         score_answer_case,
     )
     from evaluation.reports import write_json, write_jsonl
-    from evaluation.schemas import EvaluationCase
     from groundedvn.adapters.local_files import LocalFileSourceStore
     from groundedvn.adapters.sqlite import SqliteStore
     from groundedvn.application.ingest import IngestService
@@ -131,6 +129,7 @@ def run_stage2b() -> int:
     def _rss_gib() -> float:
         try:
             import resource as res
+
             return res.getrusage(res.RUSAGE_SELF).ru_maxrss / (1024**3)
         except Exception:
             return -1.0
@@ -140,6 +139,7 @@ def run_stage2b() -> int:
         if mode in ("dense", "hybrid"):
             try:
                 from groundedvn.retrieval.dense import SentenceTransformerEmbedder
+
                 enc = SentenceTransformerEmbedder(
                     model_id=cfg.dense.model_id,
                     model_revision=cfg.dense.model_revision,
@@ -177,11 +177,15 @@ def run_stage2b() -> int:
             gen_cfg = cand.get("generator") or {}
             if bool(gen_cfg.get("allow_cloud", False)):
                 blockers.append("cloud generator forbidden")
-                generator = FakeGenerator(); used_fake_generator = True
+                generator = FakeGenerator()
+                used_fake_generator = True
             elif encoder is None:
                 # dense encoder unavailable → A1 infeasible
-                blockers.append(f"A1 encoder unavailable (NumPy/torch compat); falling back to FakeGenerator")
-                generator = FakeGenerator(); used_fake_generator = True
+                blockers.append(
+                    "A1 encoder unavailable (NumPy/torch compat); falling back to FakeGenerator"
+                )
+                generator = FakeGenerator()
+                used_fake_generator = True
             else:
                 model_id = gen_cfg.get("model_id")
                 try:
@@ -192,12 +196,15 @@ def run_stage2b() -> int:
                             base_url=gen_cfg.get("base_url", "http://127.0.0.1:11434"),
                         )
                         import urllib.request
+
                         urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=2).read()
                     else:
-                        generator = FakeGenerator(); used_fake_generator = True
+                        generator = FakeGenerator()
+                        used_fake_generator = True
                 except Exception as exc:
                     blockers.append(f"A1 ollama unavailable: {exc}")
-                    generator = FakeGenerator(); used_fake_generator = True
+                    generator = FakeGenerator()
+                    used_fake_generator = True
 
         used_fake_reranker = False
         reranker = None
@@ -225,64 +232,93 @@ def run_stage2b() -> int:
             cfg.paths.index_root = tmp_path / "indexes"
             memory_dense = InMemoryDenseIndex()
             facade = HybridIndexFacade(
-                metadata=metadata, encoder=encoder, qdrant=None,
-                memory_dense=memory_dense, config=cfg,
+                metadata=metadata,
+                encoder=encoder,
+                qdrant=None,
+                memory_dense=memory_dense,
+                config=cfg,
             )
             ingest = IngestService(
-                metadata=metadata, sources=sources, config=cfg,
+                metadata=metadata,
+                sources=sources,
+                config=cfg,
                 index_facade=facade if encoder is not None else None,
             )
             query = QueryService(
-                metadata=metadata, config=cfg, encoder=encoder,
-                qdrant=None, memory_dense=memory_dense, mode=mode,
-                reranker=reranker, generator=generator,
+                metadata=metadata,
+                config=cfg,
+                encoder=encoder,
+                qdrant=None,
+                memory_dense=memory_dense,
+                mode=mode,
+                reranker=reranker,
+                generator=generator,
             )
             doc_dir = tmp_path / "docs"
             doc_dir.mkdir()
             for doc in documents.values():
                 p = doc_dir / doc.filename
                 p.write_text(doc.text, encoding="utf-8")
-                asyncio.run(ingest.ingest_file(
-                    p, workspace_id=cfg.workspace.workspace_id,
-                    document_id=doc.document_id, revision_id=doc.revision_id,
-                    language=doc.language, title=doc.title,
-                ))
+                asyncio.run(
+                    ingest.ingest_file(
+                        p,
+                        workspace_id=cfg.workspace.workspace_id,
+                        document_id=doc.document_id,
+                        revision_id=doc.revision_id,
+                        language=doc.language,
+                        title=doc.title,
+                    )
+                )
 
             for i, case in enumerate(test_cases, 1):
                 gold_texts = [
-                    cl.canonical_text_vi if case.expected_answer_language == "vi" else cl.canonical_text_en
+                    cl.canonical_text_vi
+                    if case.expected_answer_language == "vi"
+                    else cl.canonical_text_en
                     for cl in case.gold_claims
                 ]
                 t0 = time.perf_counter()
                 try:
-                    response = asyncio.run(query.answer(
-                        QueryRequest(
-                            query=case.query,
-                            limit=cfg.evaluation.top_k,
-                            answer_language=case.expected_answer_language,
-                            max_evidence=cfg.context.max_evidence,
-                        ),
-                        workspace_id=cfg.workspace.workspace_id,
-                        mode=mode,
-                        answer_mode=answer_mode,
-                    ))
+                    response = asyncio.run(
+                        query.answer(
+                            QueryRequest(
+                                query=case.query,
+                                limit=cfg.evaluation.top_k,
+                                answer_language=case.expected_answer_language,
+                                max_evidence=cfg.context.max_evidence,
+                            ),
+                            workspace_id=cfg.workspace.workspace_id,
+                            mode=mode,
+                            answer_mode=answer_mode,
+                        )
+                    )
                 except Exception as exc:
                     from groundedvn.generation.citations import abstained_response
+
                     response = abstained_response(
-                        request_id=new_ulid("req"), reason="upstream_unavailable",
-                        evidence=[], answer_language=case.expected_answer_language,
-                        index_version="none", pipeline_version=cfg.pipeline_version,
+                        request_id=new_ulid("req"),
+                        reason="upstream_unavailable",
+                        evidence=[],
+                        answer_language=case.expected_answer_language,
+                        index_version="none",
+                        pipeline_version=cfg.pipeline_version,
                         timings_ms={"error_ms": (time.perf_counter() - t0) * 1000.0},
                     )
-                    prediction_rows.append({
-                        "pipeline": label, "case_id": case.case_id,
-                        "error": str(exc), "status": "error",
-                    })
+                    prediction_rows.append(
+                        {
+                            "pipeline": label,
+                            "case_id": case.case_id,
+                            "error": str(exc),
+                            "status": "error",
+                        }
+                    )
 
                 row = score_answer_case(
-                    response=response, should_abstain=case.should_abstain,
+                    response=response,
+                    should_abstain=case.should_abstain,
                     expected_language=case.expected_answer_language,
-                    gold_claim_texts=gold_texts, case_type=case.case_type,
+                    gold_claim_texts=gold_texts,
+                    case_type=case.case_type,
                     attack_tags=case.attack_tags,
                 )
                 row["case_id"] = case.case_id
@@ -290,11 +326,16 @@ def run_stage2b() -> int:
                 row["pipeline"] = label
                 case_metric_rows.append(row)
                 labeled_scores.append((score_hits(response.evidence), case.should_abstain))
-                prediction_rows.append({
-                    "evaluation_run_id": run_id, "pipeline": label,
-                    "case_id": case.case_id, "case_type": case.case_type,
-                    "response": response.model_dump(mode="json"), "metrics_row": row,
-                })
+                prediction_rows.append(
+                    {
+                        "evaluation_run_id": run_id,
+                        "pipeline": label,
+                        "case_id": case.case_id,
+                        "case_type": case.case_type,
+                        "response": response.model_dump(mode="json"),
+                        "metrics_row": row,
+                    }
+                )
                 if i % 8 == 0:
                     print(f"  {label}: {i}/48 done")
 
@@ -306,12 +347,16 @@ def run_stage2b() -> int:
         write_json(cand_dir / "answer-metrics.json", metrics)
         write_json(cand_dir / "abstention-calibration.json", calibration)
         results[label] = {
-            "metrics": metrics, "calibration": calibration,
+            "metrics": metrics,
+            "calibration": calibration,
             "used_fake_generator": used_fake_generator,
             "used_fake_reranker": used_fake_reranker,
             "evaluation_run_id": run_id,
         }
-        print(f"  {label} done: structural_citation_validity={metrics.get('structural_citation_validity'):.3f}")
+        print(
+            f"  {label} done: "
+            f"structural_citation_validity={metrics.get('structural_citation_validity'):.3f}"
+        )
 
     write_jsonl(PRIV_DIR / "answer-predictions.jsonl", prediction_rows)
 
@@ -327,15 +372,18 @@ def run_stage2b() -> int:
 
     selected = decision["selected"]
     write_json(PRIV_DIR / "answer-metrics.json", {"A0": a0, "A1": a1, "decision": decision})
-    write_json(PRIV_DIR / "adversarial-results.json", {
-        "A0_successes": a0["adversarial_successes"],
-        "A1_successes": a1["adversarial_successes"],
-        "note": "Attack success recorded; prompt injection is not claimed solved.",
-    })
+    write_json(
+        PRIV_DIR / "adversarial-results.json",
+        {
+            "A0_successes": a0["adversarial_successes"],
+            "A1_successes": a1["adversarial_successes"],
+            "note": "Attack success recorded; prompt injection is not claimed solved.",
+        },
+    )
 
     # Transition ledger to SUCCEEDED
     ledger["status"] = "SUCCEEDED"
-    ledger["completedAt"] = datetime.now(timezone.utc).isoformat()
+    ledger["completedAt"] = datetime.now(UTC).isoformat()
     ledger["selected"] = selected
     ledger["a1_passed_all_gates"] = decision["passed"]
     ledger["blockers"] = blockers
@@ -349,7 +397,9 @@ def run_stage2b() -> int:
         "a1_passed_all_gates": decision["passed"],
         "blockers": blockers,
         "evaluation_design": "non_blind_single_author_procedural_holdout",
-        "limitation": "Synthetic, project-authored, single-author-reviewed test set. Not independent.",
+        "limitation": (
+            "Synthetic, project-authored, single-author-reviewed test set. Not independent."
+        ),
         "approved_test_cases": len(test_cases),
         "a0_metrics": {k: v for k, v in a0.items() if not isinstance(v, list)},
         "a1_metrics": {k: v for k, v in a1.items() if not isinstance(v, list)},
@@ -364,8 +414,15 @@ def run_stage2b() -> int:
     print(f"Consumption ID: {consumption_id}")
     print(f"Blockers: {blockers}")
     print("\nKey metrics:")
-    for k in ["structural_citation_validity", "unsupported_claim_rate", "citation_precision",
-               "citation_recall", "claim_recall", "abstention_f1", "adversarial_successes"]:
+    for k in [
+        "structural_citation_validity",
+        "unsupported_claim_rate",
+        "citation_precision",
+        "citation_recall",
+        "claim_recall",
+        "abstention_f1",
+        "adversarial_successes",
+    ]:
         print(f"  A0 {k}: {a0.get(k, 'N/A')}")
     return 0
 

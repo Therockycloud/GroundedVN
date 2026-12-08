@@ -41,16 +41,19 @@ def build_citation(
     policy: CitationPolicy,
 ) -> Citation:
     chunk_text = normalize_text(hit.text) if policy.require_nfc_offsets else hit.text
-    quote = _slice_code_points(chunk_text, proposed.quote_start_in_chunk, proposed.quote_end_in_chunk)
+    quote = _slice_code_points(
+        chunk_text, proposed.quote_start_in_chunk, proposed.quote_end_in_chunk
+    )
     if policy.require_exact_quote:
         expected = _slice_code_points(
             chunk_text, proposed.quote_start_in_chunk, proposed.quote_end_in_chunk
         )
         if quote != expected:
             raise ValueError("quote mismatch")
-        if quote not in chunk_text and chunk_text[
-            proposed.quote_start_in_chunk : proposed.quote_end_in_chunk
-        ] != quote:
+        if (
+            quote not in chunk_text
+            and chunk_text[proposed.quote_start_in_chunk : proposed.quote_end_in_chunk] != quote
+        ):
             # NFC code-point equality already enforced via slice
             pass
     if not quote.strip():

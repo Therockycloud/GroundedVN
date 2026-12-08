@@ -5,11 +5,10 @@ from __future__ import annotations
 import hashlib
 import random
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
 
 from groundedvn.jobs.models import (
-    MAX_ATTEMPTS,
     NON_RETRYABLE_ERROR_PREFIXES,
     RETRYABLE_STEPS,
     STEP_ORDER,
@@ -237,9 +236,8 @@ class JobWorker:
                     if self.executor._run_ingest is not None:
                         index_version = self.executor._run_ingest(job)
                     else:
-                        index_version = (
-                            f"idx_{hashlib.sha256(job.input_hash.encode()).hexdigest()[:26].upper()}"
-                        )
+                        digest = hashlib.sha256(job.input_hash.encode()).hexdigest()
+                        index_version = f"idx_{digest[:26].upper()}"
                 job = self.store.complete_step(
                     job_id=job.job_id,
                     step=step,

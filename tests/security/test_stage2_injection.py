@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 
 from groundedvn.domain.models import DraftAnswer, DraftClaim, ProposedCitation, SearchHit
+from groundedvn.domain.policies import UNTRUSTED_DATA_NOTICE
 from groundedvn.generation.citations import materialize_draft
 from groundedvn.generation.ollama import OllamaGenerator
 from groundedvn.generation.prompts import build_messages
-from groundedvn.domain.policies import UNTRUSTED_DATA_NOTICE
 
 
 def _hit(text: str) -> SearchHit:

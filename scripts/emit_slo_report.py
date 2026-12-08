@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import platform
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +21,7 @@ def main() -> int:
     report = {
         "extension": "S4-OPERATIONS",
         "profile": "local-reference",
-        "captured_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "captured_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "hardware": {
             "platform": platform.platform(),
             "processor": platform.processor() or platform.machine(),

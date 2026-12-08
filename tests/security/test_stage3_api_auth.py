@@ -11,7 +11,6 @@ from groundedvn.api.app import build_state, create_app
 from groundedvn.retrieval.dense import HashingEmbedder
 from groundedvn.settings import AuthSettings, BaselineConfig, DenseSettings, PathSettings
 
-
 WS = "wsp_01JGVN0BASE000000000000001"
 
 

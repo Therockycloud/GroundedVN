@@ -45,9 +45,7 @@ def is_sufficient_evidence(hits: list[SearchHit], policy: EvidencePolicy) -> boo
     if evidence_score(top) < policy.min_top_score:
         return False
     text = normalize_text(top.text).strip()
-    if policy.require_nonempty_quote and len(text) < policy.min_quote_code_points:
-        return False
-    return True
+    return not (policy.require_nonempty_quote and len(text) < policy.min_quote_code_points)
 
 
 UNTRUSTED_DATA_NOTICE = (

@@ -28,7 +28,7 @@ from groundedvn.ports.generation import Generator
 from groundedvn.retrieval.context import select_context
 from groundedvn.retrieval.dense import EmbeddingEncoder
 from groundedvn.retrieval.hybrid import HybridQueryService, InMemoryDenseIndex, RetrievalMode
-from groundedvn.retrieval.rerank import FakeReranker, build_reranker
+from groundedvn.retrieval.rerank import build_reranker
 from groundedvn.settings import BaselineConfig
 
 AnswerMode = Literal["extractive", "local"]
@@ -98,9 +98,7 @@ class QueryService:
         apply_rerank: bool | None = None,
     ) -> SearchResponse:
         response = await self._hybrid.search(request, workspace_id=workspace_id, mode=mode)
-        should_rerank = (
-            self.config.reranker.enabled if apply_rerank is None else apply_rerank
-        )
+        should_rerank = self.config.reranker.enabled if apply_rerank is None else apply_rerank
         if not should_rerank or self._reranker is None or not response.hits:
             return response
         t0 = time.perf_counter()

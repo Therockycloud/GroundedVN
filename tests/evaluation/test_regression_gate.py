@@ -6,10 +6,7 @@ Verifies that a known-bad retrieval candidate is correctly blocked.
 
 from __future__ import annotations
 
-import pytest
-
 from groundedvn.domain.models import SearchHit
-
 
 # Minimum quality thresholds for the regression gate
 _MIN_RECALL_AT_5 = 0.60  # from production-local.yaml
@@ -18,7 +15,7 @@ _MIN_RECALL_AT_5 = 0.60  # from production-local.yaml
 def _mock_hits(scores: list[float]) -> list[SearchHit]:
     """Build synthetic search hits with given fused scores."""
     hits = []
-    for i, score in enumerate(scores):
+    for i, _score in enumerate(scores):
         hits.append(
             SearchHit(
                 chunk_id=f"chk_{i:024x}",
@@ -85,8 +82,9 @@ def test_regression_gate_at_threshold_boundary() -> None:
 
 def test_regression_threshold_in_config() -> None:
     """Ensure production-local config declares the required threshold."""
-    import yaml
     from pathlib import Path
+
+    import yaml
 
     config_path = Path(__file__).parent.parent.parent / "configs/production-local.yaml"
     assert config_path.exists(), "production-local.yaml not found"

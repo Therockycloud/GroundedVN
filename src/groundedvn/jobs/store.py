@@ -8,7 +8,7 @@ updates (compare-and-set on lease_owner / lease_expires_at).
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import (
@@ -51,7 +51,9 @@ class JobRow(JobBase):
     content_sha256: Mapped[str] = mapped_column(String(64))
     attempt: Mapped[int] = mapped_column(Integer, default=0)
     lease_owner: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     input_hash: Mapped[str] = mapped_column(String(64))
     output_manifest_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
     index_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -70,7 +72,9 @@ class JobStepRow(JobBase):
     step: Mapped[str] = mapped_column(String(32))
     attempt: Mapped[int] = mapped_column(Integer)
     lease_owner: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     input_hash: Mapped[str] = mapped_column(String(64))
     output_manifest_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -83,7 +87,7 @@ def _aware(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
+        return dt.replace(tzinfo=UTC)
     return dt
 
 
@@ -226,9 +230,8 @@ class JobStore:
                         continue
                 # Stale or unowned lease
                 exp = _aware(row.lease_expires_at)
-                if row.lease_owner and exp and exp > now:
-                    if row.lease_owner != worker_id:
-                        continue
+                if row.lease_owner and exp and exp > now and row.lease_owner != worker_id:
+                    continue
                 row.lease_owner = worker_id
                 row.lease_expires_at = now + timedelta(seconds=lease_seconds)
                 if row.state in {"PENDING", "RETRY_WAIT"}:
