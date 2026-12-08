@@ -1,0 +1,16 @@
+torch
+sentence-transformers>=5.6.1
+pydantic>=2.10
+pydantic-settings>=2.7
+sqlalchemy>=2.0
+typer>=0.15
+pyyaml>=6.0
+rank-bm25>=0.2.2
+fastapi>=0.140.13
+qdrant-client>=1.18.0
+httpx>=0.28.1
+numpy>=2.5.1
+opentelemetry-api>=1.28
+opentelemetry-sdk>=1.28
+prometheus-client>=0.21
+streamlit
