@@ -1,6 +1,8 @@
 # GroundedVN
 
-Local-first **Vietnamese/English grounded Q&A** system: workspace-bounded retrieval, exact structural citations, calibrated abstention, and Stage 4 operations (jobs, aliases, RBAC, deletion, recovery).
+**Vietnamese/English grounded Q&A** system: workspace-bounded retrieval, exact structural citations, calibrated abstention, and Stage 4 operations (jobs, aliases, RBAC, deletion, recovery).
+
+**Demo:** https://groundedvn.streamlit.app (extractive answers over the synthetic corpus; source in `space/`).
 
 ## Problem
 
